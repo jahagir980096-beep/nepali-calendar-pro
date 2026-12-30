@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, Info } from 'lucide-react';
+import { CalendarDays, Download, Info, X } from 'lucide-react';
 import { CalendarGrid } from './components/CalendarGrid';
 import { DateConverter } from './components/DateConverter';
 import { FestivalPanel } from './components/FestivalPanel';
 import { BottomGlassWidget } from './components/BottomGlassWidget';
 import { AboutModal } from './components/AboutModal';
 import { SimpleDate, getTodayAd, getTodayBs } from './utils/dateConverter';
+import { UpdateInfo, checkForGitHubUpdate } from './utils/updateChecker';
 
 const PROFILE_PHOTO_URL = './jahangir-profile.jpg';
 
@@ -14,6 +15,7 @@ export default function App() {
   const [nepaliMode, setNepaliMode] = useState(true);
   const [use24Hour, setUse24Hour] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 
   const todayAd = getTodayAd(now);
   const todayBs = getTodayBs(now);
@@ -25,6 +27,17 @@ export default function App() {
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
+  }, []);
+
+  // Automatic GitHub Releases update check on app launch
+  useEffect(() => {
+    let active = true;
+    checkForGitHubUpdate().then((info) => {
+      if (active && info) setUpdateInfo(info);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleChangeMonth = (year: number, month: number) => {
@@ -44,6 +57,9 @@ export default function App() {
     setViewMonth(bs.month);
     setSelectedBs(bs);
   };
+
+  const preferredDownloadUrl =
+    updateInfo?.windowsExeUrl || updateInfo?.androidApkUrl || updateInfo?.releaseUrl || '';
 
   return (
     <div className="app-backdrop">
@@ -93,6 +109,66 @@ export default function App() {
         </div>
       </header>
 
+      {updateInfo && (
+        <div
+          id="auto-update-banner"
+          role="status"
+          style={{
+            width: '100%',
+            maxWidth: 1120,
+            margin: '0 auto 6px',
+            padding: '0 20px',
+          }}
+        >
+          <div
+            className="glass-card"
+            style={{
+              padding: '10px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              flexWrap: 'wrap',
+              borderRadius: 14,
+              background: 'rgba(255, 240, 242, 0.9)',
+              borderColor: 'rgba(200, 30, 45, 0.32)',
+            }}
+          >
+            <div style={{ fontSize: '0.82rem', color: '#5b0d15', fontWeight: 600 }}>
+              {nepaliMode
+                ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion} (GitHub Release)`
+                : `New update available: v${updateInfo.latestVersion} on GitHub`}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <a
+                href={preferredDownloadUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="pill-toggle active"
+                style={{
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                }}
+              >
+                <Download size={13} />
+                <span>{nepaliMode ? 'अपडेट डाउनलोड' : 'Download'}</span>
+              </a>
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 28, height: 28 }}
+                aria-label="Dismiss update banner"
+                onClick={() => setUpdateInfo(null)}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="app-main">
         <CalendarGrid
           viewYear={viewYear}
@@ -136,6 +212,7 @@ export default function App() {
         avatarUrl={PROFILE_PHOTO_URL}
         nepaliMode={nepaliMode}
         onClose={() => setAboutOpen(false)}
+        onUpdateFound={(info) => setUpdateInfo(info)}
       />
     </div>
   );
