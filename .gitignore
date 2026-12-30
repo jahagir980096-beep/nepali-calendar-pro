@@ -1,0 +1,9 @@
+node_modules
+dist
+release
+android/app/build
+android/.gradle
+.env
+.env.*
+*.log
+.DS_Store
