@@ -89,7 +89,7 @@ export function DateConverter({
           className={`mode-tab ${mode === 'bs-to-ad' ? 'active' : ''}`}
           onClick={() => setMode('bs-to-ad')}
         >
-          BS → AD
+          {nepaliMode ? 'वि.सं. → ई.सं.' : 'BS → AD'}
         </button>
         <button
           id="conv-tab-ad-bs"
@@ -99,14 +99,14 @@ export function DateConverter({
           className={`mode-tab ${mode === 'ad-to-bs' ? 'active' : ''}`}
           onClick={() => setMode('ad-to-bs')}
         >
-          AD → BS
+          {nepaliMode ? 'ई.सं. → वि.सं.' : 'AD → BS'}
         </button>
       </div>
 
       {mode === 'bs-to-ad' ? (
         <div className="converter-fields">
           <label className="field-group">
-            <span className="field-label">Year</span>
+            <span className="field-label">{nepaliMode ? 'वर्ष' : 'Year'}</span>
             <select
               id="conv-bs-year"
               className="field-input"
@@ -122,7 +122,7 @@ export function DateConverter({
           </label>
 
           <label className="field-group">
-            <span className="field-label">Month</span>
+            <span className="field-label">{nepaliMode ? 'महिना' : 'Month'}</span>
             <select
               id="conv-bs-month"
               className="field-input"
@@ -138,7 +138,7 @@ export function DateConverter({
           </label>
 
           <label className="field-group">
-            <span className="field-label">Day</span>
+            <span className="field-label">{nepaliMode ? 'गते' : 'Day'}</span>
             <select
               id="conv-bs-day"
               className="field-input"
@@ -156,7 +156,9 @@ export function DateConverter({
       ) : (
         <div style={{ marginBottom: 12 }}>
           <label className="field-group">
-            <span className="field-label">English Date (AD)</span>
+            <span className="field-label">
+              {nepaliMode ? 'अंग्रेजी मिति (ई.सं.)' : 'English Date (AD)'}
+            </span>
             <input
               id="conv-ad-input"
               type="date"
@@ -175,30 +177,40 @@ export function DateConverter({
           {mode === 'bs-to-ad' ? (
             convertedAd ? (
               <>
-                <div className="result-label">Gregorian (AD)</div>
+                <div className="result-label">
+                  {nepaliMode ? 'ई.सं. (अंग्रेजी मिति)' : 'Gregorian (AD)'}
+                </div>
                 <div className="result-value">{formatAdDateEn(convertedAd)}</div>
                 <div className="result-sub">
-                  {formatWeekdayEn(getWeekdayFromAd(convertedAd), true)} ·{' '}
-                  {formatWeekdayNp(getWeekdayFromAd(convertedAd), true)}
+                  {formatWeekdayNp(getWeekdayFromAd(convertedAd), true)} ·{' '}
+                  {formatWeekdayEn(getWeekdayFromAd(convertedAd), true)}
                 </div>
               </>
             ) : (
-              <div className="empty-note">Date outside supported range (2000–2090 BS).</div>
+              <div className="empty-note">
+                {nepaliMode
+                  ? 'समर्थित दायरा (वि.सं. २०००–२०९०) भित्रको मिति छान्नुहोस्।'
+                  : 'Date outside supported range (2000–2090 BS).'}
+              </div>
             )
           ) : convertedBs && parsedAd ? (
             <>
-              <div className="result-label">Bikram Sambat (BS)</div>
+              <div className="result-label">
+                {nepaliMode ? 'विक्रम संवत् (वि.सं.)' : 'Bikram Sambat (BS)'}
+              </div>
               <div className="result-value">
                 {nepaliMode ? formatBsDateNp(convertedBs) : `${formatBsDateEn(convertedBs)} BS`}
               </div>
               <div className="result-sub">
                 {nepaliMode ? `${formatBsDateEn(convertedBs)} BS` : formatBsDateNp(convertedBs)} ·{' '}
-                {formatWeekdayEn(getWeekdayFromAd(parsedAd), true)}
+                {formatWeekdayNp(getWeekdayFromAd(parsedAd), true)}
               </div>
             </>
           ) : (
             <div className="empty-note">
-              Pick a valid AD date between 1943-04-14 and 2034-04-13.
+              {nepaliMode
+                ? 'कृपया १९४३-०४-१४ देखि २०३४-०४-१३ भित्रको मिति छान्नुहोस्।'
+                : 'Pick a valid AD date between 1943-04-14 and 2034-04-13.'}
             </div>
           )}
         </div>
@@ -212,7 +224,7 @@ export function DateConverter({
           aria-label="Copy converted date"
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
+          <span>{copied ? (nepaliMode ? 'कपी भयो' : 'Copied') : nepaliMode ? 'कपी' : 'Copy'}</span>
         </button>
       </div>
 
