@@ -89,9 +89,9 @@ function createSideWidget() {
   }
 
   const { workArea } = screen.getPrimaryDisplay();
-  const width = 360;
-  const height = 68;
-  const margin = 16;
+  const width = 480;
+  const height = 74;
+  const margin = 18;
 
   // Dock neatly at the bottom-right side of the desktop
   const x = Math.round(workArea.x + workArea.width - width - margin);
