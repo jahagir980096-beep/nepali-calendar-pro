@@ -11,7 +11,7 @@ const PROFILE_PHOTO_URL = './jahangir-profile.jpg';
 
 export default function App() {
   const [now, setNow] = useState<Date>(() => new Date());
-  const [nepaliMode, setNepaliMode] = useState(false);
+  const [nepaliMode, setNepaliMode] = useState(true);
   const [use24Hour, setUse24Hour] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -53,8 +53,12 @@ export default function App() {
             <CalendarDays size={20} />
           </div>
           <div className="brand-text">
-            <h1>NEPALI CALENDAR PRO</h1>
-            <p className="brand-subtitle">नेपाली पात्रो · Bikram Sambat &amp; BS/AD Converter</p>
+            <h1>{nepaliMode ? 'नेपाली पात्रो प्रो' : 'NEPALI CALENDAR PRO'}</h1>
+            <p className="brand-subtitle">
+              {nepaliMode
+                ? 'विक्रम संवत् पात्रो · वि.सं. ↔ ई.सं. मिति रूपान्तरण'
+                : 'नेपाली पात्रो · Bikram Sambat & BS/AD Converter'}
+            </p>
           </div>
         </div>
 
