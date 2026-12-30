@@ -35,6 +35,14 @@ export function BottomGlassWidget({
     ? `${BS_MONTHS_NP[todayBs.month - 1]} ${toNepaliDigits(todayBs.day)}`
     : `${BS_MONTHS_EN[todayBs.month - 1]} ${todayBs.day}`;
   const adLabel = formatAdDateShort(todayAd);
+  const displayClockTime = nepaliMode ? toNepaliDigits(clock.time) : clock.time;
+  const displayPeriod = nepaliMode
+    ? use24Hour
+      ? '२४घ'
+      : clock.period === 'PM'
+        ? 'बेलुका'
+        : 'बिहान'
+    : clock.period;
 
   return (
     <div className="bottom-widget-wrapper">
@@ -50,7 +58,7 @@ export function BottomGlassWidget({
           </span>
           <div className="widget-copy">
             <span className="widget-kicker">
-              BS {nepaliMode ? toNepaliDigits(todayBs.year) : todayBs.year}
+              {nepaliMode ? `वि.सं. ${toNepaliDigits(todayBs.year)}` : `BS ${todayBs.year}`}
             </span>
             <span className="widget-value">{bsLabel}</span>
           </div>
@@ -62,10 +70,10 @@ export function BottomGlassWidget({
             <Clock size={13} />
           </span>
           <div className="widget-copy">
-            <span className="widget-kicker">{nepaliMode ? 'समय' : 'Live Time'}</span>
+            <span className="widget-kicker">{nepaliMode ? 'लाइभ समय' : 'Live Time'}</span>
             <span className="widget-value widget-clock-value" aria-live="off">
-              <span>{clock.time}</span>
-              <span className="widget-period">{clock.period}</span>
+              <span>{displayClockTime}</span>
+              <span className="widget-period">{displayPeriod}</span>
             </span>
           </div>
         </div>
@@ -76,7 +84,7 @@ export function BottomGlassWidget({
             <Globe size={13} />
           </span>
           <div className="widget-copy">
-            <span className="widget-kicker">English AD</span>
+            <span className="widget-kicker">{nepaliMode ? 'ई.सं. मिति' : 'English AD'}</span>
             <span className="widget-value">{adLabel}</span>
           </div>
         </div>
@@ -88,11 +96,11 @@ export function BottomGlassWidget({
             type="button"
             className="widget-avatar-btn"
             onClick={onOpenAbout}
-            title="Created by Jahagir · +9779800961009"
+            title="निर्माता: जहाँगीर (Jahagir) · +9779800961009"
           >
             <img src={avatarUrl} alt="Jahagir" className="widget-avatar" />
             <span className="widget-copy" style={{ textAlign: 'left' }}>
-              <span className="widget-avatar-name">Jahagir</span>
+              <span className="widget-avatar-name">{nepaliMode ? 'जहाँगीर' : 'Jahagir'}</span>
               <span className="widget-avatar-hint">{nepaliMode ? 'बारेमा' : 'About'}</span>
             </span>
           </button>
