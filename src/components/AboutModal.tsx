@@ -1,14 +1,51 @@
-import { Phone, User, X } from 'lucide-react';
+import { useState } from 'react';
+import { Download, Phone, RefreshCw, User, X } from 'lucide-react';
+import {
+  CURRENT_APP_VERSION,
+  UpdateInfo,
+  checkForGitHubUpdate,
+} from '../utils/updateChecker';
 
 interface AboutModalProps {
   open: boolean;
   avatarUrl: string;
   nepaliMode: boolean;
   onClose: () => void;
+  onUpdateFound: (info: UpdateInfo) => void;
 }
 
-export function AboutModal({ open, avatarUrl, nepaliMode, onClose }: AboutModalProps) {
+export function AboutModal({
+  open,
+  avatarUrl,
+  nepaliMode,
+  onClose,
+  onUpdateFound,
+}: AboutModalProps) {
+  const [checking, setChecking] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
   if (!open) return null;
+
+  const handleManualCheck = async () => {
+    setChecking(true);
+    setStatusMsg(null);
+    const info = await checkForGitHubUpdate();
+    setChecking(false);
+    if (info) {
+      onUpdateFound(info);
+      setStatusMsg(
+        nepaliMode
+          ? `नयाँ अपडेट उपलब्ध छ: v${info.latestVersion}`
+          : `New update available: v${info.latestVersion}`
+      );
+    } else {
+      setStatusMsg(
+        nepaliMode
+          ? `तपाईंसँग नयाँ संस्करण (v${CURRENT_APP_VERSION}) छ।`
+          : `You are up to date (v${CURRENT_APP_VERSION}).`
+      );
+    }
+  };
 
   return (
     <div
@@ -38,10 +75,12 @@ export function AboutModal({ open, avatarUrl, nepaliMode, onClose }: AboutModalP
         </div>
 
         <h2 id="about-modal-title" className="about-title">
-          NEPALI CALENDAR PRO
+          {nepaliMode ? 'नेपाली पात्रो प्रो' : 'NEPALI CALENDAR PRO'}
         </h2>
         <p className="about-version">
-          {nepaliMode ? 'नेपाली पात्रो · संस्करण १.०.०' : 'Bikram Sambat Calendar · v1.0.0'}
+          {nepaliMode
+            ? `नेपाली पात्रो · संस्करण ${CURRENT_APP_VERSION}`
+            : `Bikram Sambat Calendar · v${CURRENT_APP_VERSION}`}
         </p>
 
         <div className="about-creator-card">
@@ -50,8 +89,10 @@ export function AboutModal({ open, avatarUrl, nepaliMode, onClose }: AboutModalP
               <User size={15} />
             </span>
             <div>
-              <div className="about-row-label">{nepaliMode ? 'निर्माता (Created by)' : 'Created by'}</div>
-              <div className="about-row-value">Jahagir</div>
+              <div className="about-row-label">
+                {nepaliMode ? 'निर्माता (Created by)' : 'Created by'}
+              </div>
+              <div className="about-row-value">{nepaliMode ? 'जहाँगीर (Jahagir)' : 'Jahagir'}</div>
             </div>
           </div>
 
@@ -65,6 +106,39 @@ export function AboutModal({ open, avatarUrl, nepaliMode, onClose }: AboutModalP
             </div>
           </a>
         </div>
+
+        <button
+          id="check-update-btn"
+          type="button"
+          className="pill-toggle"
+          style={{
+            width: '100%',
+            marginBottom: 8,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+          onClick={handleManualCheck}
+          disabled={checking}
+        >
+          {checking ? <RefreshCw size={13} /> : <Download size={13} />}
+          <span>
+            {checking
+              ? nepaliMode
+                ? 'जाँच हुँदैछ...'
+                : 'Checking...'
+              : nepaliMode
+                ? 'अपडेट जाँच गर्नुहोस् (GitHub)'
+                : 'Check for Updates (GitHub)'}
+          </span>
+        </button>
+
+        {statusMsg && (
+          <p className="about-version" style={{ margin: '0 0 10px', color: '#a51624', fontWeight: 700 }}>
+            {statusMsg}
+          </p>
+        )}
 
         <p className="about-desc">
           {nepaliMode
