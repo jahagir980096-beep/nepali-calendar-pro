@@ -1,0 +1,103 @@
+import { Calendar, Clock, Globe } from 'lucide-react';
+import { BS_MONTHS_EN, BS_MONTHS_NP } from '../data/bsData';
+import {
+  SimpleDate,
+  formatAdDateShort,
+  formatClockWithSeconds,
+  toNepaliDigits,
+} from '../utils/dateConverter';
+
+interface BottomGlassWidgetProps {
+  now: Date;
+  todayBs: SimpleDate;
+  todayAd: SimpleDate;
+  nepaliMode: boolean;
+  use24Hour: boolean;
+  avatarUrl: string;
+  onOpenAbout: () => void;
+}
+
+/**
+ * Compact, single-row, four-column Red & White Liquid Glass bottom widget.
+ * Part of the main application page (NOT a separate always-on-top desktop window).
+ */
+export function BottomGlassWidget({
+  now,
+  todayBs,
+  todayAd,
+  nepaliMode,
+  use24Hour,
+  avatarUrl,
+  onOpenAbout,
+}: BottomGlassWidgetProps) {
+  const clock = formatClockWithSeconds(now, use24Hour);
+  const bsLabel = nepaliMode
+    ? `${BS_MONTHS_NP[todayBs.month - 1]} ${toNepaliDigits(todayBs.day)}`
+    : `${BS_MONTHS_EN[todayBs.month - 1]} ${todayBs.day}`;
+  const adLabel = formatAdDateShort(todayAd);
+
+  return (
+    <div className="bottom-widget-wrapper">
+      <footer
+        className="bottom-glass-widget"
+        id="compact-bottom-widget"
+        aria-label="Live date, clock and profile bar"
+      >
+        {/* Column 1: Nepali BS date and month */}
+        <div className="widget-col" id="widget-col-bs">
+          <span className="widget-icon" aria-hidden="true">
+            <Calendar size={13} />
+          </span>
+          <div className="widget-copy">
+            <span className="widget-kicker">
+              BS {nepaliMode ? toNepaliDigits(todayBs.year) : todayBs.year}
+            </span>
+            <span className="widget-value">{bsLabel}</span>
+          </div>
+        </div>
+
+        {/* Column 2: Live digital clock with seconds */}
+        <div className="widget-col" id="widget-col-clock">
+          <span className="widget-icon" aria-hidden="true">
+            <Clock size={13} />
+          </span>
+          <div className="widget-copy">
+            <span className="widget-kicker">{nepaliMode ? 'समय' : 'Live Time'}</span>
+            <span className="widget-value widget-clock-value" aria-live="off">
+              <span>{clock.time}</span>
+              <span className="widget-period">{clock.period}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Column 3: English AD date */}
+        <div className="widget-col" id="widget-col-ad">
+          <span className="widget-icon" aria-hidden="true">
+            <Globe size={13} />
+          </span>
+          <div className="widget-copy">
+            <span className="widget-kicker">English AD</span>
+            <span className="widget-value">{adLabel}</span>
+          </div>
+        </div>
+
+        {/* Column 4: Jahagir profile photo (opens About) */}
+        <div className="widget-col" id="widget-col-profile">
+          <button
+            id="widget-profile-about-btn"
+            type="button"
+            className="widget-avatar-btn"
+            onClick={onOpenAbout}
+            title="Created by Jahagir · +9779800961009"
+          >
+            <img src={avatarUrl} alt="Jahagir" className="widget-avatar" />
+            <span className="widget-copy" style={{ textAlign: 'left' }}>
+              <span className="widget-avatar-name">Jahagir</span>
+              <span className="widget-avatar-hint">{nepaliMode ? 'बारेमा' : 'About'}</span>
+            </span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}
