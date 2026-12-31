@@ -13,19 +13,25 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
+    ensureSideWidgetVisible();
     showMainWindow();
   });
 }
 
+function getAppIconPath() {
+  return path.join(__dirname, 'icon.png');
+}
+
 function getTrayIcon() {
-  // Simple embedded 16x16 crimson circle PNG icon (no external .ico dependency required)
-  const pngBase64 =
-    'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAA0SURBVDhPY/wPBAwUAcZRA0YNGDVg1IBRA0YNGDVg1IBRA0YNGDVg1IBRA0YNGDVg5BgAACwQAQ3hJ7lSAAAAAElFTkSuQmCC';
   try {
-    return nativeImage.createFromDataURL(`data:image/png;base64,${pngBase64}`);
+    const img = nativeImage.createFromPath(getAppIconPath());
+    if (!img.isEmpty()) {
+      return img.resize({ width: 16, height: 16 });
+    }
   } catch {
-    return nativeImage.createEmpty();
+    // Fall through to empty icon
   }
+  return nativeImage.createEmpty();
 }
 
 function createMainWindow() {
@@ -40,6 +46,7 @@ function createMainWindow() {
     minHeight: 620,
     backgroundColor: '#fdf2f3',
     title: 'NEPALI CALENDAR PRO',
+    icon: getAppIconPath(),
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -61,6 +68,7 @@ function createMainWindow() {
     if (!isQuitting) {
       e.preventDefault();
       mainWin.hide();
+      ensureSideWidgetVisible();
     }
   });
 
@@ -89,9 +97,9 @@ function createSideWidget() {
   }
 
   const { workArea } = screen.getPrimaryDisplay();
-  const width = 480;
+  const width = Math.min(460, Math.max(320, workArea.width - 24));
   const height = 74;
-  const margin = 18;
+  const margin = 16;
 
   // Dock neatly at the bottom-right side of the desktop
   const x = Math.round(workArea.x + workArea.width - width - margin);
@@ -111,7 +119,9 @@ function createSideWidget() {
     alwaysOnTop: widgetAlwaysOnTop,
     hasShadow: false,
     focusable: true,
+    show: false,
     backgroundColor: '#00000000',
+    icon: getAppIconPath(),
     title: 'Nepali Calendar Pro — Side Widget',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -121,14 +131,45 @@ function createSideWidget() {
     },
   });
 
-  widgetWin.setAlwaysOnTop(widgetAlwaysOnTop, 'floating');
+  try {
+    widgetWin.setAlwaysOnTop(widgetAlwaysOnTop, 'floating');
+    widgetWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } catch {
+    // Ignore on platforms where not supported
+  }
+
   widgetWin.loadFile(path.join(__dirname, 'widget.html'));
+
+  const revealWidget = () => {
+    if (widgetWin && !widgetWin.isDestroyed() && !widgetWin.isVisible()) {
+      widgetWin.showInactive();
+      rebuildTrayMenu();
+    }
+  };
+
+  widgetWin.once('ready-to-show', revealWidget);
+  setTimeout(revealWidget, 900);
 
   widgetWin.on('closed', () => {
     widgetWin = null;
   });
 
   return widgetWin;
+}
+
+function ensureSideWidgetVisible() {
+  const win = createSideWidget();
+  if (!win.isVisible()) {
+    win.showInactive();
+  }
+  if (widgetAlwaysOnTop) {
+    try {
+      win.setAlwaysOnTop(true, 'floating');
+    } catch {
+      // Ignore
+    }
+  }
+  rebuildTrayMenu();
 }
 
 function toggleSideWidget() {
@@ -139,7 +180,7 @@ function toggleSideWidget() {
   if (widgetWin.isVisible()) {
     widgetWin.hide();
   } else {
-    widgetWin.show();
+    widgetWin.showInactive();
   }
   rebuildTrayMenu();
 }
@@ -213,6 +254,7 @@ function rebuildTrayMenu() {
 function createTray() {
   tray = new Tray(getTrayIcon());
   tray.setToolTip('NEPALI CALENDAR PRO — Side Widget Active');
+  tray.on('click', () => ensureSideWidgetVisible());
   tray.on('double-click', () => showMainWindow());
   rebuildTrayMenu();
 }

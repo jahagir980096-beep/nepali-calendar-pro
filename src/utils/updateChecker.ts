@@ -1,5 +1,6 @@
 export const GITHUB_REPO = 'jahagir980096-beep/nepali-calendar-pro';
-export const CURRENT_APP_VERSION = '1.0.0';
+export const CURRENT_APP_VERSION =
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.0';
 
 export interface GitHubReleaseAsset {
   name: string;

@@ -2,41 +2,76 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
+    android:minHeight="52dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingLeft="14dp"
-    android:paddingRight="14dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp"
+    android:paddingLeft="10dp"
+    android:paddingRight="10dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
     android:background="@drawable/bg_widget_liquid_glass">
 
+    <!-- Column 1: New Nepali Patro Logo -->
+    <ImageView
+        android:id="@+id/iv_widget_logo"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginRight="8dp"
+        android:contentDescription="नेपाली पात्रो लोगो"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_app_logo" />
+
+    <!-- Column 2: Nepali BS Date -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1.3"
-        android:orientation="vertical">
+        android:layout_weight="1.25"
+        android:orientation="vertical"
+        android:gravity="start|center_vertical">
         <TextView
-            android:id="@+id/tv_widget_bs"
+            android:id="@+id/tv_widget_bs_year"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="वि.सं. २०८३ पुष १५"
+            android:text="वि.सं. २०८३"
+            android:textColor="#C81E2D"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/tv_widget_bs_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="पुष १६"
             android:textColor="#5B0D15"
             android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:maxLines="1" />
         <TextView
-            android:id="@+id/tv_widget_ad"
+            android:id="@+id/tv_widget_bs_day"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Dec 30, 2026"
+            android:text="बिहीबार"
             android:textColor="#7D4A50"
-            android:textSize="11sp" />
+            android:textSize="9sp"
+            android:maxLines="1" />
     </LinearLayout>
 
+    <!-- Thin divider (ImageView is RemoteViews-safe across all Android launchers) -->
+    <ImageView
+        android:layout_width="1dp"
+        android:layout_height="32dp"
+        android:layout_marginLeft="6dp"
+        android:layout_marginRight="6dp"
+        android:background="#2EC81E2D"
+        android:contentDescription=""
+        android:importantForAccessibility="no" />
+
+    <!-- Column 3: Live Time (TextClock updates automatically every minute) -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="0.9"
+        android:layout_weight="1.05"
         android:gravity="center"
         android:orientation="vertical">
         <TextView
@@ -44,31 +79,62 @@
             android:layout_height="wrap_content"
             android:text="समय"
             android:textColor="#C81E2D"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-        <TextView
-            android:id="@+id/tv_widget_time"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextClock
+            android:id="@+id/tc_widget_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="१०:३०"
+            android:format12Hour="hh:mm a"
+            android:format24Hour="HH:mm"
             android:textColor="#5B0D15"
             android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:maxLines="1" />
     </LinearLayout>
 
+    <!-- Thin divider (ImageView is RemoteViews-safe across all Android launchers) -->
+    <ImageView
+        android:layout_width="1dp"
+        android:layout_height="32dp"
+        android:layout_marginLeft="6dp"
+        android:layout_marginRight="6dp"
+        android:background="#2EC81E2D"
+        android:contentDescription=""
+        android:importantForAccessibility="no" />
+
+    <!-- Column 4: English AD Date -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="0.7"
-        android:gravity="end|center_vertical"
+        android:layout_weight="0.85"
+        android:gravity="center"
         android:orientation="vertical">
         <TextView
-            android:id="@+id/tv_widget_creator"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="जहाँगीर"
+            android:text="ई.सं."
             android:textColor="#C81E2D"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/tv_widget_ad_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Dec 31"
+            android:textColor="#5B0D15"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/tv_widget_ad_year"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="2026"
+            android:textColor="#7D4A50"
+            android:textSize="9sp"
+            android:maxLines="1" />
     </LinearLayout>
 </LinearLayout>

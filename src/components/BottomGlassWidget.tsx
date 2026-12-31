@@ -1,4 +1,4 @@
-import { Calendar, Clock, Globe } from 'lucide-react';
+import { Clock, Globe } from 'lucide-react';
 import { BS_MONTHS_EN, BS_MONTHS_NP } from '../data/bsData';
 import {
   SimpleDate,
@@ -6,6 +6,7 @@ import {
   formatClockWithSeconds,
   toNepaliDigits,
 } from '../utils/dateConverter';
+import { adToHijri, formatHijriShort } from '../utils/hijriConverter';
 
 interface BottomGlassWidgetProps {
   now: Date;
@@ -35,6 +36,7 @@ export function BottomGlassWidget({
     ? `${BS_MONTHS_NP[todayBs.month - 1]} ${toNepaliDigits(todayBs.day)}`
     : `${BS_MONTHS_EN[todayBs.month - 1]} ${todayBs.day}`;
   const adLabel = formatAdDateShort(todayAd);
+  const hijriLabel = formatHijriShort(adToHijri(todayAd), nepaliMode);
   const displayClockTime = nepaliMode ? toNepaliDigits(clock.time) : clock.time;
   const displayPeriod = nepaliMode
     ? use24Hour
@@ -53,9 +55,12 @@ export function BottomGlassWidget({
       >
         {/* Column 1: Nepali BS date and month */}
         <div className="widget-col" id="widget-col-bs">
-          <span className="widget-icon" aria-hidden="true">
-            <Calendar size={13} />
-          </span>
+          <img
+            src="./app-icon.png"
+            alt=""
+            className="widget-mini-logo"
+            aria-hidden="true"
+          />
           <div className="widget-copy">
             <span className="widget-kicker">
               {nepaliMode ? `वि.सं. ${toNepaliDigits(todayBs.year)}` : `BS ${todayBs.year}`}
@@ -78,14 +83,15 @@ export function BottomGlassWidget({
           </div>
         </div>
 
-        {/* Column 3: English AD date */}
+        {/* Column 3: English AD & Hijri date */}
         <div className="widget-col" id="widget-col-ad">
           <span className="widget-icon" aria-hidden="true">
             <Globe size={13} />
           </span>
           <div className="widget-copy">
-            <span className="widget-kicker">{nepaliMode ? 'ई.सं. मिति' : 'English AD'}</span>
+            <span className="widget-kicker">{nepaliMode ? 'ई.सं. / हि.सं.' : 'AD / Hijri'}</span>
             <span className="widget-value">{adLabel}</span>
+            <span className="widget-sub-hijri">{hijriLabel}</span>
           </div>
         </div>
 

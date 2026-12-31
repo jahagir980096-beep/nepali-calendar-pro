@@ -1,7 +1,14 @@
 import { Sparkles } from 'lucide-react';
 import { BS_MONTHS_EN, BS_MONTHS_NP } from '../data/bsData';
 import { getFestivalsForMonth } from '../data/festivals';
-import { SimpleDate, bsToAd, formatAdDateShort, toNepaliDigits } from '../utils/dateConverter';
+import {
+  SimpleDate,
+  bsToAd,
+  formatAdDateShort,
+  getDaysInBSMonth,
+  toNepaliDigits,
+} from '../utils/dateConverter';
+import { adToHijri, formatHijriShort, getIslamicEventsForDate } from '../utils/hijriConverter';
 
 interface FestivalPanelProps {
   viewYear: number;
@@ -10,13 +17,44 @@ interface FestivalPanelProps {
   onSelectDate: (bs: SimpleDate) => void;
 }
 
+interface CombinedEvent {
+  day: number;
+  titleEn: string;
+  titleNp: string;
+  isHoliday?: boolean;
+  isIslamic?: boolean;
+}
+
 export function FestivalPanel({
   viewYear,
   viewMonth,
   nepaliMode,
   onSelectDate,
 }: FestivalPanelProps) {
-  const festivals = getFestivalsForMonth(viewYear, viewMonth);
+  const nepaliFestivals: CombinedEvent[] = getFestivalsForMonth(viewYear, viewMonth).map((f) => ({
+    day: f.day,
+    titleEn: f.titleEn,
+    titleNp: f.titleNp,
+    isHoliday: f.isHoliday,
+  }));
+
+  const daysInMonth = getDaysInBSMonth(viewYear, viewMonth);
+  const islamicEvents: CombinedEvent[] = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ad = bsToAd({ year: viewYear, month: viewMonth, day: d });
+    if (!ad) continue;
+    for (const evt of getIslamicEventsForDate(ad)) {
+      islamicEvents.push({
+        day: d,
+        titleEn: evt.titleEn,
+        titleNp: evt.titleNp,
+        isHoliday: evt.isHoliday,
+        isIslamic: true,
+      });
+    }
+  }
+
+  const allEvents = [...nepaliFestivals, ...islamicEvents].sort((a, b) => a.day - b.day);
 
   return (
     <section className="glass-card" aria-label="Monthly Festivals and Holidays">
@@ -31,14 +69,17 @@ export function FestivalPanel({
         </h2>
       </div>
 
-      {festivals.length === 0 ? (
+      {allEvents.length === 0 ? (
         <p className="empty-note">
-          No listed major fixed festivals for {BS_MONTHS_EN[viewMonth - 1]} {viewYear}.
+          {nepaliMode
+            ? `${BS_MONTHS_NP[viewMonth - 1]} ${toNepaliDigits(viewYear)} का लागि प्रमुख पर्वहरू सूचीबद्ध छैनन्।`
+            : `No listed major fixed festivals for ${BS_MONTHS_EN[viewMonth - 1]} ${viewYear}.`}
         </p>
       ) : (
         <ul className="festival-list">
-          {festivals.map((event) => {
+          {allEvents.map((event) => {
             const ad = bsToAd({ year: viewYear, month: viewMonth, day: event.day });
+            const hijri = ad ? adToHijri(ad) : null;
             return (
               <li
                 key={`${viewYear}-${viewMonth}-${event.day}-${event.titleEn}`}
@@ -46,7 +87,9 @@ export function FestivalPanel({
                 style={{ cursor: 'pointer' }}
                 onClick={() => onSelectDate({ year: viewYear, month: viewMonth, day: event.day })}
               >
-                <div className={`festival-date-badge ${event.isHoliday ? 'holiday' : ''}`}>
+                <div
+                  className={`festival-date-badge ${event.isHoliday ? 'holiday' : event.isIslamic ? 'islamic' : ''}`}
+                >
                   <span>{nepaliMode ? toNepaliDigits(event.day) : event.day}</span>
                 </div>
                 <div className="festival-info">
@@ -56,6 +99,7 @@ export function FestivalPanel({
                   <div className="festival-sub">
                     {nepaliMode ? event.titleEn : event.titleNp}
                     {ad ? ` · ${formatAdDateShort(ad)}` : ''}
+                    {hijri ? ` · ${formatHijriShort(hijri, nepaliMode)}` : ''}
                   </div>
                 </div>
               </li>

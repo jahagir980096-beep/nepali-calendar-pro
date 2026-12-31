@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Phone, RefreshCw, User, X } from 'lucide-react';
+import { Download, Phone, RefreshCw, X } from 'lucide-react';
 import {
   CURRENT_APP_VERSION,
   UpdateInfo,
@@ -66,11 +66,11 @@ export function AboutModal({
           <X size={16} />
         </button>
 
-        <div className="about-avatar-wrap">
+        <div className="about-logo-wrap">
           <img
-            src={avatarUrl}
-            alt="Jahagir — Creator of NEPALI CALENDAR PRO"
-            className="about-avatar"
+            src="./logo.png"
+            alt="नेपाली पात्रो प्रो लोगो"
+            className="about-logo-img"
           />
         </div>
 
@@ -85,9 +85,11 @@ export function AboutModal({
 
         <div className="about-creator-card">
           <div className="about-row">
-            <span className="about-row-icon" aria-hidden="true">
-              <User size={15} />
-            </span>
+            <img
+              src={avatarUrl}
+              alt="Jahagir"
+              className="about-row-avatar"
+            />
             <div>
               <div className="about-row-label">
                 {nepaliMode ? 'निर्माता (Created by)' : 'Created by'}
@@ -129,8 +131,8 @@ export function AboutModal({
                 ? 'जाँच हुँदैछ...'
                 : 'Checking...'
               : nepaliMode
-                ? 'अपडेट जाँच गर्नुहोस् (GitHub)'
-                : 'Check for Updates (GitHub)'}
+                ? 'अपडेट जाँच गर्नुहोस्'
+                : 'Check for Updates'}
           </span>
         </button>
 
@@ -142,8 +144,8 @@ export function AboutModal({
 
         <p className="about-desc">
           {nepaliMode
-            ? 'वि.सं. २०००–२०९० सम्मको सही नेपाली पात्रो, BS ↔ AD मिति रूपान्तरण र चाडपर्वहरूको जानकारीसहित।'
-            : 'Accurate Bikram Sambat calendar (2000–2090 BS), BS ↔ AD date converter, festivals, and live clock.'}
+            ? 'वि.सं. २०००–२०९० सम्मको सही नेपाली पात्रो, ई.सं. र हिजरी संवत् (रमजान सहित) तथा मिति रूपान्तरण र चाडपर्वहरूको जानकारी।'
+            : 'Accurate Bikram Sambat (2000–2090 BS), English (AD), and Hijri calendar with Ramadan countdown, date converter, and festivals.'}
         </p>
       </div>
     </div>

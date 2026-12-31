@@ -16,17 +16,37 @@
       width: 100%;
       height: 100%;
       display: grid;
-      grid-template-columns: 1.1fr 1.15fr 1fr 0.95fr;
+      grid-template-columns: 1.25fr 1.05fr 0.92fr 0.92fr;
       align-items: center;
-      padding: 8px 12px;
+      padding: 6px 10px;
       border-radius: 18px;
-      background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(253,232,236,0.88) 55%, rgba(255,255,255,0.92) 100%);
-      backdrop-filter: blur(18px) saturate(160%);
-      border: 1px solid rgba(255,255,255,0.96);
-      box-shadow: 0 10px 26px rgba(152,20,34,0.22), 0 0 0 1px rgba(200,30,45,0.18), inset 0 1px 0 rgba(255,255,255,0.95);
+      background: linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(253,234,238,0.94) 55%, rgba(255,255,255,0.97) 100%);
+      border: 1.5px solid rgba(200,30,45,0.28);
+      box-shadow: 0 8px 22px rgba(152,20,34,0.22), inset 0 1px 0 rgba(255,255,255,0.98);
       -webkit-app-region: drag;
       cursor: move;
       position: relative;
+    }
+    .col-bs {
+      flex-direction: row !important;
+      gap: 7px;
+      text-align: left !important;
+      padding-left: 6px !important;
+    }
+    .bs-copy {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #ffffff;
+      border: 1px solid rgba(200,30,45,0.22);
+      object-fit: contain;
+      padding: 1px;
+      flex-shrink: 0;
     }
     .col {
       min-width: 0;
@@ -145,10 +165,13 @@
       <button class="mini-btn" id="hide-btn" title="विजेट लुकाउनुहोस्">×</button>
     </div>
 
-    <div class="col">
-      <span class="kicker" id="bs-year">वि.सं. २०८३</span>
-      <span class="val" id="bs-date">पुष १५</span>
-      <span class="sub" id="bs-day">बुधबार</span>
+    <div class="col col-bs">
+      <img class="brand-logo" src="./icon.png" alt="नेपाली पात्रो" />
+      <div class="bs-copy">
+        <span class="kicker" id="bs-year">वि.सं. २०८३</span>
+        <span class="val" id="bs-date">पुष १५</span>
+        <span class="sub" id="bs-day">बुधबार</span>
+      </div>
     </div>
 
     <div class="col">
@@ -158,9 +181,9 @@
     </div>
 
     <div class="col">
-      <span class="kicker">ई.सं. मिति</span>
-      <span class="val" id="ad-date">Dec 30</span>
-      <span class="sub" id="ad-year">2026</span>
+      <span class="kicker">ई.सं. / हि.सं.</span>
+      <span class="val" id="ad-date">Dec 31</span>
+      <span class="sub" id="hijri-date" style="color:#0f6e56;font-weight:700;">२२ रजब १४४८</span>
     </div>
 
     <div class="col">
@@ -199,6 +222,26 @@
       return { year: 2083, month: 9, day: 15 };
     }
 
+    const HIJRI_MONTHS_NP = ['मुहर्रम','सफर','रबीउल अव्वल','रबीउल सानी','जमादिउल अव्वल','जमादिउल सानी','रजब','शाबान','रमजान','शव्वाल','जिलकादा','जिलहिज्जा'];
+    let hijriFmt = null;
+    try {
+      const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day:'numeric', month:'numeric', year:'numeric', timeZone:'UTC' });
+      if (f.resolvedOptions().calendar.startsWith('islamic')) hijriFmt = f;
+    } catch {}
+
+    function getHijriNp(y, m, d) {
+      if (hijriFmt) {
+        const parts = hijriFmt.formatToParts(new Date(Date.UTC(y, m - 1, d, 12)));
+        const hy = parseInt((parts.find(p => p.type === 'year') || {}).value, 10);
+        const hm = parseInt((parts.find(p => p.type === 'month') || {}).value, 10);
+        const hd = parseInt((parts.find(p => p.type === 'day') || {}).value, 10);
+        if (hy && hm >= 1 && hm <= 12 && hd >= 1 && hd <= 30) {
+          return `${toNp(hd)} ${HIJRI_MONTHS_NP[hm - 1]} ${toNp(hy)}`;
+        }
+      }
+      return '';
+    }
+
     function update() {
       const now = new Date();
       const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
@@ -206,8 +249,9 @@
       document.getElementById('bs-year').textContent = 'वि.सं. ' + toNp(bs.year);
       document.getElementById('bs-date').textContent = BS_MONTHS_NP[bs.month - 1] + ' ' + toNp(bs.day);
       document.getElementById('bs-day').textContent = WEEKDAYS_NP[now.getDay()];
-      document.getElementById('ad-date').textContent = AD_SHORT[m - 1] + ' ' + d;
-      document.getElementById('ad-year').textContent = String(y);
+      document.getElementById('ad-date').textContent = AD_SHORT[m - 1] + ' ' + d + ', ' + y;
+      const hNp = getHijriNp(y, m, d);
+      if (hNp) document.getElementById('hijri-date').textContent = hNp;
       let hh = now.getHours();
       document.getElementById('live-period').textContent = hh >= 12 ? 'बेलुका' : 'बिहान';
       hh = hh % 12 || 12;
@@ -218,6 +262,10 @@
 
     update();
     setInterval(update, 1000);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') update();
+    });
 
     document.getElementById('open-btn').onclick = () => window.ncpWidget && window.ncpWidget.openMain();
     document.getElementById('avatar-open-btn').onclick = () => window.ncpWidget && window.ncpWidget.openMain();

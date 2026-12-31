@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { CalendarDays, Download, Info, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Download, Info, X } from 'lucide-react';
 import { CalendarGrid } from './components/CalendarGrid';
 import { DateConverter } from './components/DateConverter';
 import { FestivalPanel } from './components/FestivalPanel';
+import { RamadanPanel } from './components/RamadanPanel';
 import { BottomGlassWidget } from './components/BottomGlassWidget';
 import { AboutModal } from './components/AboutModal';
-import { SimpleDate, getTodayAd, getTodayBs } from './utils/dateConverter';
+import { SimpleDate, getTodayAd, getTodayBs, isSameDate } from './utils/dateConverter';
 import { UpdateInfo, checkForGitHubUpdate } from './utils/updateChecker';
 
 const PROFILE_PHOTO_URL = './jahangir-profile.jpg';
@@ -23,13 +24,41 @@ export default function App() {
   const [viewYear, setViewYear] = useState<number>(todayBs.year);
   const [viewMonth, setViewMonth] = useState<number>(todayBs.month);
   const [selectedBs, setSelectedBs] = useState<SimpleDate>(todayBs);
+  const prevTodayBsRef = useRef<SimpleDate>(todayBs);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
+    const syncNow = () => setNow(new Date());
+    const id = window.setInterval(syncNow, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncNow();
+    };
+    window.addEventListener('focus', syncNow);
+    window.addEventListener('pageshow', syncNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', syncNow);
+      window.removeEventListener('pageshow', syncNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
-  // Automatic GitHub Releases update check on app launch
+  // Automatically follow the real system date when midnight passes or clock is corrected
+  useEffect(() => {
+    const prev = prevTodayBsRef.current;
+    if (!isSameDate(prev, todayBs)) {
+      if (viewYear === prev.year && viewMonth === prev.month) {
+        setViewYear(todayBs.year);
+        setViewMonth(todayBs.month);
+      }
+      if (isSameDate(selectedBs, prev)) {
+        setSelectedBs(todayBs);
+      }
+      prevTodayBsRef.current = todayBs;
+    }
+  }, [todayBs, viewYear, viewMonth, selectedBs]);
+
+  // Automatic app update check on launch
   useEffect(() => {
     let active = true;
     checkForGitHubUpdate().then((info) => {
@@ -65,15 +94,19 @@ export default function App() {
     <div className="app-backdrop">
       <header className="app-header">
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <CalendarDays size={20} />
+          <div className="brand-mark">
+            <img
+              src="./logo.png"
+              alt="नेपाली पात्रो प्रो लोगो"
+              className="brand-logo-img"
+            />
           </div>
           <div className="brand-text">
             <h1>{nepaliMode ? 'नेपाली पात्रो प्रो' : 'NEPALI CALENDAR PRO'}</h1>
             <p className="brand-subtitle">
               {nepaliMode
-                ? 'विक्रम संवत् पात्रो · वि.सं. ↔ ई.सं. मिति रूपान्तरण'
-                : 'नेपाली पात्रो · Bikram Sambat & BS/AD Converter'}
+                ? 'विक्रम संवत् · ई.सं. · हिजरी संवत् पात्रो'
+                : 'नेपाली पात्रो · BS, AD & Hijri Calendar'}
             </p>
           </div>
         </div>
@@ -136,8 +169,8 @@ export default function App() {
           >
             <div style={{ fontSize: '0.82rem', color: '#5b0d15', fontWeight: 600 }}>
               {nepaliMode
-                ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion} (GitHub Release)`
-                : `New update available: v${updateInfo.latestVersion} on GitHub`}
+                ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion}`
+                : `New update available: v${updateInfo.latestVersion}`}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <a
@@ -182,17 +215,22 @@ export default function App() {
         />
 
         <div className="side-stack">
-          <DateConverter
-            todayBs={todayBs}
-            todayAd={todayAd}
-            nepaliMode={nepaliMode}
-            onJumpToBsDate={handleJumpToBsDate}
-          />
           <FestivalPanel
             viewYear={viewYear}
             viewMonth={viewMonth}
             nepaliMode={nepaliMode}
             onSelectDate={handleJumpToBsDate}
+          />
+          <RamadanPanel
+            todayAd={todayAd}
+            nepaliMode={nepaliMode}
+            onSelectDate={handleJumpToBsDate}
+          />
+          <DateConverter
+            todayBs={todayBs}
+            todayAd={todayAd}
+            nepaliMode={nepaliMode}
+            onJumpToBsDate={handleJumpToBsDate}
           />
         </div>
       </main>

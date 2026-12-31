@@ -84,15 +84,23 @@ body {
 }
 
 .brand-mark {
-  width: 40px;
-  height: 40px;
+  height: 44px;
+  padding: 3px 6px;
   border-radius: 13px;
-  background: linear-gradient(145deg, var(--crimson-500), var(--crimson-700));
-  color: var(--text-on-red);
+  background: #ffffff;
+  border: 1px solid var(--glass-border-red);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 8px 18px rgba(200, 30, 45, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 18px rgba(200, 30, 45, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+.brand-logo-img {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .brand-text h1 {
@@ -210,10 +218,56 @@ body {
   color: var(--crimson-600);
 }
 
+.cal-heading-hijri {
+  font-family: var(--font-np);
+  color: #0b5a46;
+}
+
 .cal-span {
   font-size: 0.78rem;
   color: var(--text-secondary);
   font-weight: 500;
+}
+
+.cal-system-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: rgba(200, 30, 45, 0.08);
+  border: 1px solid rgba(200, 30, 45, 0.14);
+}
+
+.cal-mode-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--font-np);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--crimson-700);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.cal-mode-pill:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.cal-mode-pill.active {
+  background: var(--crimson-600);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(200, 30, 45, 0.24);
+}
+
+.cal-mode-pill.hijri.active {
+  background: #0f6e56;
+  box-shadow: 0 3px 10px rgba(15, 110, 86, 0.24);
 }
 
 .cal-controls {
@@ -387,10 +441,68 @@ body {
   font-size: 1.12rem;
 }
 
+.day-bs.hijri-main {
+  color: #0b5a46;
+}
+
+.day-cell.today .day-bs.hijri-main {
+  color: #fff;
+}
+
+.day-month-tag {
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: var(--crimson-600);
+  line-height: 1;
+}
+
+.day-month-tag.hijri {
+  color: #0f6e56;
+  font-family: var(--font-np);
+}
+
+.day-cell.today .day-month-tag {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.day-cell.ramadan {
+  background: rgba(232, 246, 241, 0.72);
+  border-color: rgba(15, 110, 86, 0.2);
+}
+
+.day-cell.ramadan.today {
+  background: linear-gradient(150deg, var(--crimson-500), var(--crimson-700));
+  border-color: var(--crimson-600);
+}
+
+.day-sub-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 0 2px;
+}
+
 .day-ad {
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 500;
   color: var(--text-muted);
+}
+
+.day-hijri {
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: #0f6e56;
+  font-family: var(--font-np);
+}
+
+.day-hijri.ramadan {
+  font-weight: 700;
+}
+
+.day-cell.today .day-hijri {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .day-event-dot {
@@ -403,6 +515,10 @@ body {
   right: 6px;
 }
 
+.day-event-dot.islamic {
+  background: #0f6e56;
+}
+
 .day-holiday-label {
   font-size: 0.56rem;
   line-height: 1.1;
@@ -412,6 +528,10 @@ body {
   text-overflow: ellipsis;
   color: var(--crimson-600);
   font-weight: 600;
+}
+
+.day-holiday-label.islamic {
+  color: #0f6e56;
 }
 
 .day-cell.today .day-holiday-label {
@@ -443,6 +563,13 @@ body {
   color: var(--text-secondary);
 }
 
+.selected-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
 .event-chip {
   display: inline-flex;
   align-items: center;
@@ -453,6 +580,12 @@ body {
   color: var(--crimson-700);
   font-size: 0.71rem;
   font-weight: 600;
+}
+
+.event-chip.islamic,
+.event-chip.ramadan {
+  background: #e4f4ef;
+  color: #0b5a46;
 }
 
 /* Date Converter Card */
@@ -576,6 +709,11 @@ body {
   font-family: var(--font-np);
 }
 
+.result-hijri {
+  color: #0f6e56;
+  font-weight: 700;
+}
+
 .copy-btn {
   appearance: none;
   border: 1px solid var(--glass-border-red);
@@ -640,6 +778,119 @@ body {
 .festival-date-badge.holiday {
   background: var(--crimson-600);
   color: #fff;
+}
+
+.festival-date-badge.islamic {
+  background: #e4f4ef;
+  color: #0b5a46;
+}
+
+/* Ramadan Tracker Card */
+.ramadan-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.8), rgba(235, 247, 243, 0.78));
+  border-color: rgba(15, 110, 86, 0.18);
+}
+
+.ramadan-title {
+  color: #0b5a46;
+}
+
+.ramadan-days-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #0b5a46;
+  background: #dcf2eb;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ramadan-countdown {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #0f6e56, #0b5240);
+  color: #fff;
+  text-align: center;
+  margin-bottom: 10px;
+  box-shadow: 0 6px 16px rgba(15, 110, 86, 0.22);
+}
+
+.ramadan-count-big {
+  font-size: 1.18rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-family: var(--font-np);
+}
+
+.ramadan-count-sub {
+  font-size: 0.74rem;
+  opacity: 0.92;
+  margin-top: 3px;
+  font-family: var(--font-np);
+}
+
+.ramadan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ramadan-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(15, 110, 86, 0.14);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ramadan-item:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(15, 110, 86, 0.35);
+}
+
+.ramadan-item.highlight {
+  background: rgba(220, 242, 235, 0.85);
+  border-color: rgba(15, 110, 86, 0.3);
+}
+
+.ramadan-item-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0b5a46;
+  font-family: var(--font-np);
+}
+
+.ramadan-item-dates {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+  font-size: 0.7rem;
+  color: var(--text-primary);
+  text-align: right;
+  font-family: var(--font-np);
+  white-space: nowrap;
+}
+
+.ramadan-item-dates span {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.ramadan-note {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  text-align: center;
+  font-family: var(--font-np);
 }
 
 .festival-info {
@@ -739,6 +990,16 @@ body {
   flex-shrink: 0;
 }
 
+.widget-mini-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #ffffff;
+  object-fit: contain;
+  border: 1px solid rgba(200, 30, 45, 0.22);
+  flex-shrink: 0;
+}
+
 .widget-copy {
   min-width: 0;
   display: flex;
@@ -765,6 +1026,16 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+
+.widget-sub-hijri {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #0f6e56;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-np);
 }
 
 .widget-clock-value {
@@ -859,6 +1130,33 @@ body {
   position: absolute;
   top: 12px;
   right: 12px;
+}
+
+.about-logo-wrap {
+  width: 148px;
+  margin: 0 auto 12px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(200, 30, 45, 0.2);
+  box-shadow: 0 10px 24px rgba(200, 30, 45, 0.16);
+}
+
+.about-logo-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.about-row-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px rgba(200, 30, 45, 0.4);
+  flex-shrink: 0;
 }
 
 .about-avatar-wrap {
@@ -971,9 +1269,13 @@ body {
   }
 
   .brand-mark {
-    width: 34px;
-    height: 34px;
+    height: 38px;
+    padding: 2px 5px;
     border-radius: 10px;
+  }
+
+  .brand-logo-img {
+    height: 32px;
   }
 
   .brand-text h1 {
@@ -1019,7 +1321,11 @@ body {
   }
 
   .day-ad {
-    font-size: 0.58rem;
+    font-size: 0.56rem;
+  }
+
+  .day-hijri {
+    font-size: 0.5rem;
   }
 
   .day-holiday-label {
@@ -1042,7 +1348,8 @@ body {
     text-align: center;
   }
 
-  .widget-icon {
+  .widget-icon,
+  .widget-mini-logo {
     display: none;
   }
 
@@ -1053,6 +1360,10 @@ body {
 
   .widget-value {
     font-size: 0.66rem;
+  }
+
+  .widget-sub-hijri {
+    font-size: 0.5rem;
   }
 
   .widget-period {

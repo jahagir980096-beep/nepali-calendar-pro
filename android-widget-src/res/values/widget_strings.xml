@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">नेपाली पात्रो विजेट</string>
+    <string name="widget_description">आजको नेपाली मिति (वि.सं.), लाइभ समय र अंग्रेजी मिति (ई.सं.) देखाउने विजेट।</string>
+</resources>

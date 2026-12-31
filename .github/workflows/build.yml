@@ -11,7 +11,34 @@ permissions:
   contents: write
 
 jobs:
+  prepare-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.calc.outputs.version }}
+      tag: ${{ steps.calc.outputs.tag }}
+      build_number: ${{ steps.calc.outputs.build_number }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Calculate automatic version
+        id: calc
+        shell: bash
+        run: |
+          BASE_VER=$(node -p "const p = require('./package.json').version.split('.'); p[0] + '.' + p[1]")
+          BUILD_NUM="${{ github.run_number }}"
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER="${BASE_VER}.${BUILD_NUM}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+          echo "Auto version: ${VER} (Android versionCode: ${BUILD_NUM})"
+
   build-windows:
+    needs: prepare-version
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -22,11 +49,18 @@ jobs:
         with:
           node-version: 22
 
+      - name: Apply automatic version to package.json
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version='${{ needs.prepare-version.outputs.version }}';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+
       - name: Install dependencies
         run: npm install
 
       - name: Build web app
         run: npm run build
+        env:
+          APP_VERSION: ${{ needs.prepare-version.outputs.version }}
 
       - name: Build Windows EXE (NSIS & Portable)
         run: npx electron-builder --win --publish never
@@ -42,6 +76,7 @@ jobs:
             !release/*.blockmap
 
   build-android:
+    needs: prepare-version
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -58,11 +93,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Apply automatic version to package.json
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version='${{ needs.prepare-version.outputs.version }}';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+
       - name: Install dependencies
         run: npm install
 
       - name: Build web app
         run: npm run build
+        env:
+          APP_VERSION: ${{ needs.prepare-version.outputs.version }}
 
       - name: Generate Android project & sync Capacitor
         run: |
@@ -71,16 +112,116 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Copy Nepali Widget & Notification Service files
+      - name: Copy Nepali Widget, New Logo Icons, Sync Version & Register in Manifest
+        env:
+          APP_VERSION: ${{ needs.prepare-version.outputs.version }}
+          ANDROID_VERSION_CODE: ${{ needs.prepare-version.outputs.build_number }}
         run: |
           mkdir -p android/app/src/main/java/com/jahangir/nepalicalendarpro/widget
           mkdir -p android/app/src/main/res/layout
           mkdir -p android/app/src/main/res/drawable
           mkdir -p android/app/src/main/res/xml
-          cp android-widget-src/*.kt android/app/src/main/java/com/jahangir/nepalicalendarpro/widget/
+          mkdir -p android/app/src/main/res/values
+          cp android-widget-src/*.java android/app/src/main/java/com/jahangir/nepalicalendarpro/widget/
           cp android-widget-src/res/layout/*.xml android/app/src/main/res/layout/
-          cp android-widget-src/res/drawable/*.xml android/app/src/main/res/drawable/
+          cp android-widget-src/res/drawable/* android/app/src/main/res/drawable/
           cp android-widget-src/res/xml/*.xml android/app/src/main/res/xml/
+          cp android-widget-src/res/values/*.xml android/app/src/main/res/values/
+          cp -r android-widget-src/res/mipmap-* android/app/src/main/res/
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          app_ver = os.environ["APP_VERSION"]
+          ver_code = os.environ["ANDROID_VERSION_CODE"]
+
+          gradle_path = Path("android/app/build.gradle")
+          if gradle_path.exists():
+              gradle = gradle_path.read_text(encoding="utf-8")
+              gradle = re.sub(r'versionCode\s+\d+', f'versionCode {ver_code}', gradle)
+              gradle = re.sub(r'versionName\s+"[^"]*"', f'versionName "{app_ver}"', gradle)
+              gradle_path.write_text(gradle, encoding="utf-8")
+              print(f"Updated build.gradle -> versionName={app_ver}, versionCode={ver_code}")
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          manifest = manifest_path.read_text(encoding="utf-8")
+
+          perms = [
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+          ]
+          for perm in perms:
+              if perm.strip() not in manifest:
+                  manifest = manifest.replace("</manifest>", perm + "\n</manifest>")
+
+          receivers = """
+              <receiver
+                  android:name=".widget.NepaliCalendarWidgetProvider"
+                  android:exported="true"
+                  android:label="@string/widget_label">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      <action android:name="android.intent.action.DATE_CHANGED" />
+                      <action android:name="android.intent.action.TIME_SET" />
+                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                  </intent-filter>
+                  <meta-data
+                      android:name="android.appwidget.provider"
+                      android:resource="@xml/nepali_calendar_widget_info" />
+              </receiver>
+
+              <receiver
+                  android:name=".widget.WidgetBootReceiver"
+                  android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.DATE_CHANGED" />
+                  </intent-filter>
+              </receiver>
+          """
+          if "NepaliCalendarWidgetProvider" not in manifest:
+              manifest = manifest.replace("</application>", receivers + "\n    </application>")
+
+          manifest_path.write_text(manifest, encoding="utf-8")
+
+          main_activity = Path("android/app/src/main/java/com/jahangir/nepalicalendarpro/MainActivity.java")
+          if main_activity.exists():
+              java = """package com.jahangir.nepalicalendarpro;
+
+          import android.os.Build;
+          import android.os.Bundle;
+          import androidx.core.app.ActivityCompat;
+          import com.getcapacitor.BridgeActivity;
+          import com.jahangir.nepalicalendarpro.widget.DateNotificationHelper;
+          import com.jahangir.nepalicalendarpro.widget.NepaliCalendarWidgetProvider;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      ActivityCompat.requestPermissions(
+                          this,
+                          new String[]{"android.permission.POST_NOTIFICATIONS"},
+                          1001
+                      );
+                  }
+                  NepaliCalendarWidgetProvider.updateAllWidgets(this);
+                  DateNotificationHelper.showDateNotification(this);
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  NepaliCalendarWidgetProvider.updateAllWidgets(this);
+                  DateNotificationHelper.showDateNotification(this);
+              }
+          }
+          """
+              main_activity.write_text(java, encoding="utf-8")
+          print("Patched AndroidManifest.xml and MainActivity.java successfully.")
+          PY
 
       - name: Build Android Debug APK
         working-directory: android
@@ -95,9 +236,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
 
   publish-release:
-    needs: [build-windows, build-android]
+    needs: [prepare-version, build-windows, build-android]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     steps:
       - name: Download Windows EXE
         uses: actions/download-artifact@v4
@@ -111,15 +251,15 @@ jobs:
           name: nepali-calendar-pro-android-apk
           path: dist-release
 
-      - name: Create Public GitHub Release
+      - name: Create Public Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
-          name: NEPALI CALENDAR PRO ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          tag_name: ${{ needs.prepare-version.outputs.tag }}
+          name: NEPALI CALENDAR PRO ${{ needs.prepare-version.outputs.tag }}
           body: |
-            Automated Public Release of **NEPALI CALENDAR PRO**
+            Automated Public Release **${{ needs.prepare-version.outputs.tag }}** of **NEPALI CALENDAR PRO**
             - Windows EXE (NSIS Installer & Portable)
-            - Android APK (with Nepali Calendar widget source)
+            - Android APK (with Nepali Calendar widget & auto-synced versionName/versionCode)
             - Created by Jahagir (+9779800961009)
           files: dist-release/*
           draft: false

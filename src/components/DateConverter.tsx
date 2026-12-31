@@ -16,6 +16,7 @@ import {
   toIsoAdString,
   toNepaliDigits,
 } from '../utils/dateConverter';
+import { adToHijri, formatHijriDateEn, formatHijriDateNp } from '../utils/hijriConverter';
 
 interface DateConverterProps {
   todayBs: SimpleDate;
@@ -50,14 +51,16 @@ export function DateConverter({
   const convertedAd = bsToAd({ year: bsYear, month: bsMonth, day: clampedBsDay });
   const parsedAd = parseIsoAdString(adInput);
   const convertedBs = parsedAd ? adToBs(parsedAd) : null;
+  const activeAd = mode === 'bs-to-ad' ? convertedAd : parsedAd;
+  const convertedHijri = activeAd ? adToHijri(activeAd) : null;
 
   const copyText =
     mode === 'bs-to-ad'
       ? convertedAd
-        ? `${formatAdDateEn(convertedAd)} (${formatWeekdayEn(getWeekdayFromAd(convertedAd), true)})`
+        ? `${formatAdDateEn(convertedAd)} (${formatWeekdayEn(getWeekdayFromAd(convertedAd), true)})${convertedHijri ? ` · ${formatHijriDateEn(convertedHijri)}` : ''}`
         : ''
       : convertedBs && parsedAd
-        ? `${formatBsDateEn(convertedBs)} BS (${formatWeekdayEn(getWeekdayFromAd(parsedAd), true)})`
+        ? `${formatBsDateEn(convertedBs)} BS (${formatWeekdayEn(getWeekdayFromAd(parsedAd), true)})${convertedHijri ? ` · ${formatHijriDateEn(convertedHijri)}` : ''}`
         : '';
 
   const handleCopy = async () => {
@@ -76,7 +79,9 @@ export function DateConverter({
       <div className="card-header">
         <h2 className="card-title">
           <ArrowLeftRight size={16} />
-          <span>{nepaliMode ? 'मिति रूपान्तरण (BS ↔ AD)' : 'BS ↔ AD Date Converter'}</span>
+          <span>
+            {nepaliMode ? 'मिति रूपान्तरण (वि.सं. · ई.सं. · हि.सं.)' : 'Date Converter (BS · AD · Hijri)'}
+          </span>
         </h2>
       </div>
 
@@ -185,6 +190,14 @@ export function DateConverter({
                   {formatWeekdayNp(getWeekdayFromAd(convertedAd), true)} ·{' '}
                   {formatWeekdayEn(getWeekdayFromAd(convertedAd), true)}
                 </div>
+                {convertedHijri && (
+                  <div className="result-sub result-hijri">
+                    {nepaliMode ? 'हिजरी संवत्: ' : 'Hijri: '}
+                    {nepaliMode
+                      ? formatHijriDateNp(convertedHijri)
+                      : formatHijriDateEn(convertedHijri)}
+                  </div>
+                )}
               </>
             ) : (
               <div className="empty-note">
@@ -205,6 +218,14 @@ export function DateConverter({
                 {nepaliMode ? `${formatBsDateEn(convertedBs)} BS` : formatBsDateNp(convertedBs)} ·{' '}
                 {formatWeekdayNp(getWeekdayFromAd(parsedAd), true)}
               </div>
+              {convertedHijri && (
+                <div className="result-sub result-hijri">
+                  {nepaliMode ? 'हिजरी संवत्: ' : 'Hijri: '}
+                  {nepaliMode
+                    ? formatHijriDateNp(convertedHijri)
+                    : formatHijriDateEn(convertedHijri)}
+                </div>
+              )}
             </>
           ) : (
             <div className="empty-note">

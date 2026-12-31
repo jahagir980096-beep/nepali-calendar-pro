@@ -1,7 +1,7 @@
 {
   "name": "nepali-calendar-pro",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "NEPALI CALENDAR PRO — Red & White Liquid Glass Bikram Sambat Calendar, BS↔AD Converter & Compact Bottom Widget",
   "type": "module",
   "main": "electron/main.cjs",
@@ -52,6 +52,7 @@
       "package.json"
     ],
     "win": {
+      "icon": "electron/icon.ico",
       "target": [
         {
           "target": "nsis",
