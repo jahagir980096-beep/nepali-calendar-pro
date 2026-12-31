@@ -58,8 +58,24 @@ export default function App() {
     }
   }, [todayBs, viewYear, viewMonth, selectedBs]);
 
-  // Automatic app update check on launch
+  const isElectron =
+    typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent);
+  const isCapacitorNative =
+    typeof window !== 'undefined' &&
+    Boolean(
+      (
+        window as unknown as {
+          Capacitor?: { isNativePlatform?: () => boolean };
+        }
+      ).Capacitor?.isNativePlatform?.()
+    );
+  const isMobile =
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  // Automatic app update check on launch (installed PC/Android apps only, not web preview)
   useEffect(() => {
+    if (!isElectron && !isCapacitorNative) return;
     let active = true;
     checkForGitHubUpdate().then((info) => {
       if (active && info) setUpdateInfo(info);
@@ -67,7 +83,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isElectron, isCapacitorNative]);
 
   const handleChangeMonth = (year: number, month: number) => {
     setViewYear(year);
@@ -88,7 +104,9 @@ export default function App() {
   };
 
   const preferredDownloadUrl =
-    updateInfo?.windowsExeUrl || updateInfo?.androidApkUrl || updateInfo?.releaseUrl || '';
+    isCapacitorNative || isMobile
+      ? updateInfo?.androidApkUrl || updateInfo?.releaseUrl || ''
+      : updateInfo?.windowsExeUrl || updateInfo?.releaseUrl || '';
 
   return (
     <div className="app-backdrop">

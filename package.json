@@ -1,7 +1,7 @@
 {
   "name": "nepali-calendar-pro",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "NEPALI CALENDAR PRO — Red & White Liquid Glass Bikram Sambat Calendar, BS↔AD Converter & Compact Bottom Widget",
   "type": "module",
   "main": "electron/main.cjs",
@@ -57,19 +57,17 @@
         {
           "target": "nsis",
           "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
         }
       ],
-      "artifactName": "${productName}-${version}-${arch}.${ext}"
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
+      "perMachine": false,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "NEPALI CALENDAR PRO",
+      "runAfterFinish": true
     }
   }
 }

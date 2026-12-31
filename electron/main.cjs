@@ -5,7 +5,7 @@ let mainWin = null;
 let widgetWin = null;
 let tray = null;
 let isQuitting = false;
-let widgetAlwaysOnTop = true;
+let widgetAlwaysOnTop = false;
 
 // Single-instance lock so launching again focuses existing window/widget
 const gotLock = app.requestSingleInstanceLock();
@@ -39,9 +39,10 @@ function createMainWindow() {
     return mainWin;
   }
 
+  const { workArea } = screen.getPrimaryDisplay();
   mainWin = new BrowserWindow({
-    width: 1180,
-    height: 820,
+    width: workArea.width,
+    height: workArea.height,
     minWidth: 380,
     minHeight: 620,
     backgroundColor: '#fdf2f3',
@@ -87,6 +88,7 @@ function createMainWindow() {
 function showMainWindow() {
   const win = createMainWindow();
   if (win.isMinimized()) win.restore();
+  if (!win.isMaximized()) win.maximize();
   win.show();
   win.focus();
 }
@@ -97,8 +99,8 @@ function createSideWidget() {
   }
 
   const { workArea } = screen.getPrimaryDisplay();
-  const width = Math.min(460, Math.max(320, workArea.width - 24));
-  const height = 74;
+  const width = Math.min(370, Math.max(300, workArea.width - 24));
+  const height = 68;
   const margin = 16;
 
   // Dock neatly at the bottom-right side of the desktop
@@ -133,7 +135,6 @@ function createSideWidget() {
 
   try {
     widgetWin.setAlwaysOnTop(widgetAlwaysOnTop, 'floating');
-    widgetWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   } catch {
     // Ignore on platforms where not supported
   }
@@ -165,6 +166,12 @@ function ensureSideWidgetVisible() {
   if (widgetAlwaysOnTop) {
     try {
       win.setAlwaysOnTop(true, 'floating');
+    } catch {
+      // Ignore
+    }
+  } else {
+    try {
+      win.setAlwaysOnTop(false);
     } catch {
       // Ignore
     }

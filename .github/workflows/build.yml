@@ -62,7 +62,7 @@ jobs:
         env:
           APP_VERSION: ${{ needs.prepare-version.outputs.version }}
 
-      - name: Build Windows EXE (NSIS & Portable)
+      - name: Build Windows Setup Installer (NSIS EXE)
         run: npx electron-builder --win --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -258,7 +258,7 @@ jobs:
           name: NEPALI CALENDAR PRO ${{ needs.prepare-version.outputs.tag }}
           body: |
             Automated Public Release **${{ needs.prepare-version.outputs.tag }}** of **NEPALI CALENDAR PRO**
-            - Windows EXE (NSIS Installer & Portable)
+            - Windows Setup Installer EXE (installable via NSIS, with Desktop & Start Menu shortcuts)
             - Android APK (with Nepali Calendar widget & auto-synced versionName/versionCode)
             - Created by Jahagir (+9779800961009)
           files: dist-release/*

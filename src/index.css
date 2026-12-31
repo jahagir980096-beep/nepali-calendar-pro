@@ -1251,6 +1251,240 @@ body {
   font-family: var(--font-np);
 }
 
+/* Desktop single-screen auto-fit — no vertical scrolling, everything fits in one display */
+@media (min-width: 901px) {
+  :root {
+    --widget-height: 50px;
+  }
+
+  .app-backdrop {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-header {
+    max-width: 100%;
+    padding: 8px 18px 4px;
+    flex-shrink: 0;
+  }
+
+  .brand-mark {
+    height: 36px;
+    padding: 2px 5px;
+    border-radius: 10px;
+  }
+
+  .brand-logo-img {
+    height: 30px;
+  }
+
+  .brand-text h1 {
+    font-size: 0.96rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.68rem;
+  }
+
+  .app-main {
+    max-width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px 18px 6px;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    align-items: stretch;
+  }
+
+  .app-main > section.glass-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 12px 14px;
+  }
+
+  .cal-toolbar {
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .cal-heading {
+    font-size: 1.12rem;
+  }
+
+  .cal-system-bar {
+    margin-bottom: 6px;
+    flex-shrink: 0;
+    align-self: flex-start;
+  }
+
+  .weekday-row {
+    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+
+  .weekday-cell {
+    padding: 3px 2px;
+  }
+
+  .days-grid {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .day-cell {
+    min-height: 0;
+    height: 100%;
+    padding: 4px 5px;
+    border-radius: 11px;
+  }
+
+  .day-bs {
+    font-size: 1rem;
+  }
+
+  .selected-day-bar {
+    margin-top: 8px;
+    padding: 7px 12px;
+    flex-shrink: 0;
+  }
+
+  .side-stack {
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .side-stack > .glass-card {
+    padding: 10px 12px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .side-stack .card-header {
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .side-stack .card-title {
+    font-size: 0.88rem;
+  }
+
+  .festival-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    gap: 5px;
+  }
+
+  .festival-item {
+    padding: 5px 8px;
+    gap: 8px;
+  }
+
+  .festival-date-badge {
+    min-width: 34px;
+    height: 30px;
+    font-size: 0.76rem;
+  }
+
+  .ramadan-countdown {
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .ramadan-count-big {
+    font-size: 0.98rem;
+  }
+
+  .ramadan-count-sub {
+    font-size: 0.68rem;
+    margin-top: 2px;
+  }
+
+  .ramadan-list {
+    gap: 4px;
+  }
+
+  .ramadan-item {
+    padding: 4px 8px;
+  }
+
+  .ramadan-item-label {
+    font-size: 0.7rem;
+  }
+
+  .ramadan-item-dates {
+    font-size: 0.65rem;
+  }
+
+  .ramadan-item-dates span {
+    font-size: 0.6rem;
+  }
+
+  .ramadan-note {
+    margin-top: 4px;
+    font-size: 0.62rem;
+  }
+
+  .mode-tabs {
+    margin-bottom: 6px;
+    padding: 3px;
+  }
+
+  .mode-tab {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+
+  .converter-fields {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .field-input {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+  }
+
+  .converter-result {
+    padding: 7px 10px;
+  }
+
+  .result-value {
+    font-size: 0.9rem;
+  }
+
+  .result-sub {
+    font-size: 0.68rem;
+  }
+
+  #conv-view-in-cal-btn {
+    margin-top: 6px !important;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+  }
+
+  .bottom-widget-wrapper {
+    max-width: 100%;
+    padding: 2px 18px 8px;
+    margin: 0;
+  }
+}
+
 /* Responsive: tablet & stacked main layout */
 @media (max-width: 900px) {
   .app-main {
