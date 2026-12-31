@@ -15,7 +15,7 @@ interface BottomGlassWidgetProps {
   nepaliMode: boolean;
   use24Hour: boolean;
   avatarUrl: string;
-  onOpenAbout: () => void;
+  onOpenPhoto: () => void;
 }
 
 /**
@@ -29,7 +29,7 @@ export function BottomGlassWidget({
   nepaliMode,
   use24Hour,
   avatarUrl,
-  onOpenAbout,
+  onOpenPhoto,
 }: BottomGlassWidgetProps) {
   const clock = formatClockWithSeconds(now, use24Hour);
   const bsLabel = nepaliMode
@@ -95,19 +95,20 @@ export function BottomGlassWidget({
           </div>
         </div>
 
-        {/* Column 4: Jahagir profile photo (opens About) */}
+        {/* Column 4: Jahagir profile photo (opens full photo view only) */}
         <div className="widget-col" id="widget-col-profile">
           <button
-            id="widget-profile-about-btn"
+            id="widget-profile-photo-btn"
             type="button"
             className="widget-avatar-btn"
-            onClick={onOpenAbout}
-            title="निर्माता: जहाँगीर (Jahagir) · +9779800961009"
+            onClick={onOpenPhoto}
+            title={nepaliMode ? 'फोटो ठूलो हेर्नुहोस्' : 'View full photo'}
+            aria-label={nepaliMode ? 'जहाँगीरको फोटो हेर्नुहोस्' : 'View Jahagir photo'}
           >
             <img src={avatarUrl} alt="Jahagir" className="widget-avatar" />
             <span className="widget-copy" style={{ textAlign: 'left' }}>
               <span className="widget-avatar-name">{nepaliMode ? 'जहाँगीर' : 'Jahagir'}</span>
-              <span className="widget-avatar-hint">{nepaliMode ? 'बारेमा' : 'About'}</span>
+              <span className="widget-avatar-hint">{nepaliMode ? 'फोटो' : 'Photo'}</span>
             </span>
           </button>
         </div>

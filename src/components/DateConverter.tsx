@@ -178,7 +178,7 @@ export function DateConverter({
       )}
 
       <div className="converter-result" aria-live="polite">
-        <div>
+        <div className="converter-result-copy">
           {mode === 'bs-to-ad' ? (
             convertedAd ? (
               <>

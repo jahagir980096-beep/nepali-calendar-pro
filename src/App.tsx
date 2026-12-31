@@ -16,6 +16,7 @@ export default function App() {
   const [nepaliMode, setNepaliMode] = useState(true);
   const [use24Hour, setUse24Hour] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 
   const todayAd = getTodayAd(now);
@@ -57,6 +58,18 @@ export default function App() {
       prevTodayBsRef.current = todayBs;
     }
   }, [todayBs, viewYear, viewMonth, selectedBs]);
+
+  useEffect(() => {
+    if (!photoOpen && !aboutOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (photoOpen) setPhotoOpen(false);
+        else setAboutOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [photoOpen, aboutOpen]);
 
   const isElectron =
     typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent);
@@ -260,7 +273,10 @@ export default function App() {
         nepaliMode={nepaliMode}
         use24Hour={use24Hour}
         avatarUrl={PROFILE_PHOTO_URL}
-        onOpenAbout={() => setAboutOpen(true)}
+        onOpenPhoto={() => {
+          setAboutOpen(false);
+          setPhotoOpen(true);
+        }}
       />
 
       <AboutModal
@@ -269,7 +285,47 @@ export default function App() {
         nepaliMode={nepaliMode}
         onClose={() => setAboutOpen(false)}
         onUpdateFound={(info) => setUpdateInfo(info)}
+        onOpenPhoto={() => {
+          setAboutOpen(false);
+          setPhotoOpen(true);
+        }}
       />
+
+      {photoOpen && (
+        <div
+          id="photo-lightbox-backdrop"
+          className="photo-lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={nepaliMode ? 'जहाँगीरको फोटो' : 'Jahagir Photo'}
+          onClick={() => setPhotoOpen(false)}
+        >
+          <div className="photo-lightbox-card" onClick={(e) => e.stopPropagation()}>
+            <button
+              id="photo-lightbox-close-btn"
+              type="button"
+              className="icon-btn photo-lightbox-close"
+              onClick={() => setPhotoOpen(false)}
+              aria-label={nepaliMode ? 'बन्द गर्नुहोस्' : 'Close'}
+            >
+              <X size={16} />
+            </button>
+            <img
+              src={PROFILE_PHOTO_URL}
+              alt="Jahagir"
+              className="photo-lightbox-img"
+            />
+            <div className="photo-lightbox-meta">
+              <div className="photo-lightbox-name">
+                {nepaliMode ? 'जहाँगीर (Jahagir)' : 'Jahagir'}
+              </div>
+              <a href="tel:+9779800961009" className="photo-lightbox-phone">
+                +9779800961009
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

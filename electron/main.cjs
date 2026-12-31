@@ -286,6 +286,39 @@ ipcMain.handle('widget:toggle-pin', () => {
   return widgetAlwaysOnTop;
 });
 
+let widgetDragState = null;
+
+ipcMain.on('widget:drag-start', () => {
+  if (!widgetWin || widgetWin.isDestroyed()) return;
+  const cursor = screen.getCursorScreenPoint();
+  const bounds = widgetWin.getBounds();
+  widgetDragState = {
+    cursorX: cursor.x,
+    cursorY: cursor.y,
+    winX: bounds.x,
+    winY: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+  };
+});
+
+ipcMain.on('widget:drag-move', () => {
+  if (!widgetWin || widgetWin.isDestroyed() || !widgetDragState) return;
+  const cursor = screen.getCursorScreenPoint();
+  const dx = cursor.x - widgetDragState.cursorX;
+  const dy = cursor.y - widgetDragState.cursorY;
+  widgetWin.setBounds({
+    x: Math.round(widgetDragState.winX + dx),
+    y: Math.round(widgetDragState.winY + dy),
+    width: widgetDragState.width,
+    height: widgetDragState.height,
+  });
+});
+
+ipcMain.on('widget:drag-end', () => {
+  widgetDragState = null;
+});
+
 app.whenReady().then(() => {
   // Always start the compact PC side widget (even without opening the main window)
   createSideWidget();

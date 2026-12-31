@@ -12,6 +12,7 @@ interface AboutModalProps {
   nepaliMode: boolean;
   onClose: () => void;
   onUpdateFound: (info: UpdateInfo) => void;
+  onOpenPhoto: () => void;
 }
 
 export function AboutModal({
@@ -20,6 +21,7 @@ export function AboutModal({
   nepaliMode,
   onClose,
   onUpdateFound,
+  onOpenPhoto,
 }: AboutModalProps) {
   const [checking, setChecking] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -83,13 +85,40 @@ export function AboutModal({
             : `Bikram Sambat Calendar · v${CURRENT_APP_VERSION}`}
         </p>
 
-        <div className="about-creator-card">
-          <div className="about-row">
+        <button
+          id="about-photo-preview-btn"
+          type="button"
+          className="about-avatar-btn"
+          onClick={onOpenPhoto}
+          title={nepaliMode ? 'फोटो ठूलो हेर्नुहोस्' : 'View full photo'}
+          aria-label={nepaliMode ? 'फोटो ठूलो हेर्नुहोस्' : 'View full photo'}
+        >
+          <span className="about-avatar-wrap">
             <img
               src={avatarUrl}
               alt="Jahagir"
-              className="about-row-avatar"
+              className="about-avatar"
             />
+          </span>
+          <span className="about-avatar-tap-hint">
+            {nepaliMode ? 'फोटो ठूलो हेर्न क्लिक गर्नुहोस्' : 'Click to enlarge photo'}
+          </span>
+        </button>
+
+        <div className="about-creator-card">
+          <div className="about-row">
+            <button
+              type="button"
+              className="about-row-avatar-btn"
+              onClick={onOpenPhoto}
+              aria-label={nepaliMode ? 'फोटो ठूलो हेर्नुहोस्' : 'View full photo'}
+            >
+              <img
+                src={avatarUrl}
+                alt="Jahagir"
+                className="about-row-avatar"
+              />
+            </button>
             <div>
               <div className="about-row-label">
                 {nepaliMode ? 'निर्माता (Created by)' : 'Created by'}

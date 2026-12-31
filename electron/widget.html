@@ -23,9 +23,12 @@
       background: linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(253,234,238,0.94) 55%, rgba(255,255,255,0.97) 100%);
       border: 1.5px solid rgba(200,30,45,0.26);
       box-shadow: 0 6px 18px rgba(152,20,34,0.18), inset 0 1px 0 rgba(255,255,255,0.98);
-      -webkit-app-region: drag;
-      cursor: move;
+      -webkit-app-region: no-drag;
+      cursor: pointer;
       position: relative;
+    }
+    .widget.dragging {
+      cursor: grabbing;
     }
     .col {
       min-width: 0;
@@ -36,6 +39,7 @@
       padding: 2px 8px;
       text-align: center;
       position: relative;
+      pointer-events: none;
     }
     .col-bs {
       flex-direction: row;
@@ -104,59 +108,28 @@
       color: #0f6e56;
       font-weight: 600;
     }
-    .controls {
-      position: absolute;
-      top: 4px;
-      right: 7px;
-      display: flex;
-      gap: 4px;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      -webkit-app-region: no-drag;
-    }
-    .widget:hover .controls { opacity: 1; }
-    .mini-btn {
-      width: 15px;
-      height: 15px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(200,30,45,0.16);
-      color: #a51624;
-      font-size: 10px;
-      font-weight: 800;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      line-height: 1;
-    }
-    .mini-btn:hover { background: #c81e2d; color: #fff; }
   </style>
 </head>
 <body>
-  <div class="widget" id="widget" title="सार्नका लागि ड्र्याग गर्नुहोस् · एप खोल्न डबल-क्लिक">
-    <div class="controls">
-      <button class="mini-btn" id="open-btn" title="नेपाली पात्रो प्रो खोल्नुहोस्">+</button>
-      <button class="mini-btn" id="hide-btn" title="विजेट लुकाउनुहोस्">×</button>
-    </div>
-
+  <div class="widget" id="widget" title="एप खोल्न डबल-क्लिक · सार्नका लागि ड्र्याग गर्नुहोस्">
     <div class="col col-bs">
       <img class="brand-logo" src="./icon.png" alt="नेपाली पात्रो" />
       <div class="bs-copy">
         <span class="kicker" id="bs-year">वि.सं. २०८३</span>
-        <span class="val" id="bs-date">पुष १६</span>
-        <span class="sub" id="bs-day">बिहीबार</span>
+        <span class="val" id="bs-date">पुष १७</span>
+        <span class="sub" id="bs-day">शुक्रबार</span>
       </div>
     </div>
 
     <div class="col">
       <span class="kicker">ई.सं. मिति</span>
-      <span class="val" id="ad-date">Dec 31</span>
-      <span class="sub" id="ad-year">2026</span>
+      <span class="val" id="ad-date">Jan 1</span>
+      <span class="sub" id="ad-year">2027</span>
     </div>
 
     <div class="col">
       <span class="kicker hijri">हि.सं. मिति</span>
-      <span class="val hijri" id="hijri-date">२२ रजब</span>
+      <span class="val hijri" id="hijri-date">२३ रजब</span>
       <span class="sub hijri" id="hijri-year">१४४८ हि.सं.</span>
     </div>
   </div>
@@ -176,7 +149,7 @@
 
     function adToBs(y, m, d) {
       let rem = Math.floor(Date.UTC(y, m - 1, d) / MS_DAY) - REF;
-      if (rem < 0) return { year: 2083, month: 9, day: 16 };
+      if (rem < 0) return { year: 2083, month: 9, day: 17 };
       for (let yr = BS_START_YEAR; yr <= BS_END_YEAR; yr++) {
         for (let mo = 0; mo < 12; mo++) {
           const dm = BS_MONTH_DAYS[yr][mo];
@@ -184,7 +157,7 @@
           rem -= dm;
         }
       }
-      return { year: 2083, month: 9, day: 16 };
+      return { year: 2083, month: 9, day: 17 };
     }
 
     let hijriFmt = null;
@@ -229,9 +202,55 @@
       if (document.visibilityState === 'visible') update();
     });
 
-    document.getElementById('open-btn').onclick = () => window.ncpWidget && window.ncpWidget.openMain();
-    document.getElementById('hide-btn').onclick = () => window.ncpWidget && window.ncpWidget.hideWidget();
-    document.getElementById('widget').ondblclick = () => window.ncpWidget && window.ncpWidget.openMain();
+    // Clean drag + reliable Windows double-click handler (no -webkit-app-region: drag swallowing clicks)
+    const widget = document.getElementById('widget');
+    let pointerDown = false;
+    let dragged = false;
+    let startX = 0;
+    let startY = 0;
+    let lastClickAt = 0;
+
+    widget.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      pointerDown = true;
+      dragged = false;
+      startX = e.screenX;
+      startY = e.screenY;
+      window.ncpWidget && window.ncpWidget.dragStart();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!pointerDown) return;
+      const dist = Math.hypot(e.screenX - startX, e.screenY - startY);
+      if (dist > 5) {
+        dragged = true;
+        widget.classList.add('dragging');
+        window.ncpWidget && window.ncpWidget.dragMove();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!pointerDown) return;
+      pointerDown = false;
+      widget.classList.remove('dragging');
+      window.ncpWidget && window.ncpWidget.dragEnd();
+
+      if (!dragged) {
+        const now = Date.now();
+        if (now - lastClickAt < 400) {
+          lastClickAt = 0;
+          window.ncpWidget && window.ncpWidget.openMain();
+        } else {
+          lastClickAt = now;
+        }
+      } else {
+        lastClickAt = 0;
+      }
+    });
+
+    widget.addEventListener('dblclick', () => {
+      window.ncpWidget && window.ncpWidget.openMain();
+    });
   </script>
 </body>
 </html>

@@ -500,7 +500,7 @@ export function CalendarGrid({
         ))}
       </div>
 
-      <div className="days-grid" role="grid">
+      <div className={`days-grid ${viewMode !== 'all' ? 'single-mode' : ''}`} role="grid">
         {Array.from({ length: firstWeekday }, (_, i) => (
           <div key={`empty-${i}`} className="day-cell empty" aria-hidden="true" />
         ))}
@@ -521,6 +521,7 @@ export function CalendarGrid({
               id={cell.id}
               className={[
                 'day-cell',
+                viewMode !== 'all' ? 'single-mode' : '',
                 isSat ? 'saturday' : '',
                 isHoliday ? 'holiday' : '',
                 cell.isRamadanDay ? 'ramadan' : '',
@@ -548,7 +549,7 @@ export function CalendarGrid({
               {hasAnyEvent && (
                 <span
                   className={`day-holiday-label ${cell.events.length === 0 && cell.islamicEvents.length > 0 ? 'islamic' : ''}`}
-                  title={badgeTitleEn}
+                  title={nepaliMode ? badgeTitleNp : badgeTitleEn}
                 >
                   {nepaliMode ? badgeTitleNp : badgeTitleEn}
                 </span>
