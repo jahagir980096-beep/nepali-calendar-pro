@@ -3,138 +3,190 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:minHeight="58dp"
-    android:orientation="horizontal"
+    android:minHeight="96dp"
+    android:orientation="vertical"
     android:gravity="center_vertical"
-    android:paddingLeft="10dp"
-    android:paddingRight="10dp"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp"
+    android:paddingLeft="14dp"
+    android:paddingRight="14dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
     android:background="@drawable/bg_widget_liquid_glass">
 
-    <!-- Column 1: New Nepali Patro Logo -->
-    <ImageView
-        android:id="@+id/iv_widget_logo"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:layout_marginRight="8dp"
-        android:contentDescription="नेपाली पात्रो लोगो"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_app_logo" />
-
-    <!-- Column 2: Nepali BS Date -->
+    <!-- Row 1: App Logo + Nepali BS Date on ONE clear full-width line -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1.25"
-        android:orientation="vertical"
-        android:gravity="start|center_vertical">
-        <TextView
-            android:id="@+id/tv_widget_bs_year"
-            android:layout_width="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/iv_widget_logo"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginRight="10dp"
+            android:contentDescription="नेपाली पात्रो लोगो"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_app_logo" />
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="वि.सं. २०८३"
-            android:textColor="#C81E2D"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/tv_widget_bs_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="पुष १६"
-            android:textColor="#5B0D15"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/tv_widget_bs_day"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="बिहीबार"
-            android:textColor="#7D4A50"
-            android:textSize="9sp"
-            android:maxLines="1" />
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="start|center_vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="नेपाली मिति (वि.सं.)"
+                android:textColor="#C81E2D"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/tv_widget_bs_full"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="पुष १७, २०८३ · शुक्रबार"
+                android:textColor="#5B0D15"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Thin divider (ImageView is RemoteViews-safe across all Android launchers) -->
+    <!-- Thin horizontal divider -->
     <ImageView
-        android:layout_width="1dp"
-        android:layout_height="32dp"
-        android:layout_marginLeft="6dp"
-        android:layout_marginRight="6dp"
-        android:background="#2EC81E2D"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="#28C81E2D"
         android:contentDescription=""
         android:importantForAccessibility="no" />
 
-    <!-- Column 3: Live Time (TextClock updates automatically every minute) -->
+    <!-- Row 2: English AD Date | Hijri Date | Live Time -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1.05"
-        android:gravity="center"
-        android:orientation="vertical">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="समय"
-            android:textColor="#C81E2D"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-        <TextClock
-            android:id="@+id/tc_widget_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:format12Hour="hh:mm a"
-            android:format24Hour="HH:mm"
-            android:textColor="#5B0D15"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-    </LinearLayout>
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-    <!-- Thin divider (ImageView is RemoteViews-safe across all Android launchers) -->
-    <ImageView
-        android:layout_width="1dp"
-        android:layout_height="32dp"
-        android:layout_marginLeft="6dp"
-        android:layout_marginRight="6dp"
-        android:background="#2EC81E2D"
-        android:contentDescription=""
-        android:importantForAccessibility="no" />
+        <!-- English AD Date -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.05"
+            android:gravity="center"
+            android:orientation="vertical">
 
-    <!-- Column 4: English AD Date -->
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="0.85"
-        android:gravity="center"
-        android:orientation="vertical">
-        <TextView
-            android:layout_width="wrap_content"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ई.सं. (English)"
+                android:textColor="#C81E2D"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/tv_widget_ad_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Jan 1, 2027"
+                android:textColor="#5B0D15"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- Vertical divider -->
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="28dp"
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp"
+            android:background="#28C81E2D"
+            android:contentDescription=""
+            android:importantForAccessibility="no" />
+
+        <!-- Hijri Date -->
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="ई.सं."
-            android:textColor="#C81E2D"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/tv_widget_ad_date"
-            android:layout_width="wrap_content"
+            android:layout_weight="1.2"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="हि.सं. (Hijri)"
+                android:textColor="#0F6E56"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/tv_widget_hijri_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="२३ रजब १४४८"
+                android:textColor="#0B5A46"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- Vertical divider -->
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="28dp"
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp"
+            android:background="#28C81E2D"
+            android:contentDescription=""
+            android:importantForAccessibility="no" />
+
+        <!-- Live Time (TextClock updates automatically every minute) -->
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="Dec 31"
-            android:textColor="#5B0D15"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/tv_widget_ad_year"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="2026"
-            android:textColor="#7D4A50"
-            android:textSize="9sp"
-            android:maxLines="1" />
+            android:layout_weight="0.95"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="समय"
+                android:textColor="#C81E2D"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+
+            <TextClock
+                android:id="@+id/tc_widget_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:format12Hour="hh:mm a"
+                android:format24Hour="HH:mm"
+                android:textColor="#5B0D15"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

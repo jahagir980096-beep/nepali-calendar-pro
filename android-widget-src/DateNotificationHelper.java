@@ -52,6 +52,7 @@ public final class DateNotificationHelper {
         Date now = new Date();
         NepaliDateHelper.BsDateParts bs = NepaliDateHelper.getTodayBs(now);
         String adText = new SimpleDateFormat("EEE, MMM d, yyyy", Locale.ENGLISH).format(now);
+        String hijriNp = NepaliDateHelper.getHijriNp(now);
 
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -63,11 +64,14 @@ public final class DateNotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_nepali_cal)
-                .setContentTitle(bs.fullNp())
-                .setContentText("ई.सं. " + adText)
+                .setContentTitle(bs.monthDayYearWeekdayNp())
+                .setContentText("ई.सं. " + adText + " · " + hijriNp + " हि.सं.")
                 .setOngoing(true)
+                .setAutoCancel(false)
                 .setSilent(true)
                 .setOnlyAlertOnce(true)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(pendingIntent);
 

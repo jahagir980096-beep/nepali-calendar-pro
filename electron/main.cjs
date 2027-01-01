@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
@@ -9,6 +9,7 @@ let widgetWin = null;
 let tray = null;
 let isQuitting = false;
 let widgetAlwaysOnTop = false;
+let widgetHiddenByUser = false;
 let activeUpdateRequest = null;
 let activeUpdateFile = null;
 let downloadedUpdatePath = null;
@@ -150,6 +151,7 @@ function createSideWidget() {
   widgetWin.loadFile(path.join(__dirname, 'widget.html'));
 
   const revealWidget = () => {
+    if (widgetHiddenByUser) return;
     if (widgetWin && !widgetWin.isDestroyed() && !widgetWin.isVisible()) {
       widgetWin.showInactive();
       rebuildTrayMenu();
@@ -158,6 +160,7 @@ function createSideWidget() {
 
   widgetWin.once('ready-to-show', revealWidget);
   setTimeout(revealWidget, 900);
+  setTimeout(revealWidget, 2500);
 
   widgetWin.on('closed', () => {
     widgetWin = null;
@@ -166,8 +169,34 @@ function createSideWidget() {
   return widgetWin;
 }
 
+function dockWidgetIfOffscreen() {
+  if (!widgetWin || widgetWin.isDestroyed()) return;
+  try {
+    const bounds = widgetWin.getBounds();
+    const { workArea } = screen.getPrimaryDisplay();
+    const outside =
+      bounds.x + bounds.width < workArea.x + 20 ||
+      bounds.x > workArea.x + workArea.width - 20 ||
+      bounds.y + bounds.height < workArea.y + 20 ||
+      bounds.y > workArea.y + workArea.height - 20;
+    if (outside) {
+      const margin = 16;
+      widgetWin.setBounds({
+        x: Math.round(workArea.x + workArea.width - bounds.width - margin),
+        y: Math.round(workArea.y + workArea.height - bounds.height - margin),
+        width: bounds.width,
+        height: bounds.height,
+      });
+    }
+  } catch {
+    // Ignore
+  }
+}
+
 function ensureSideWidgetVisible() {
+  widgetHiddenByUser = false;
   const win = createSideWidget();
+  dockWidgetIfOffscreen();
   if (!win.isVisible()) {
     win.showInactive();
   }
@@ -189,35 +218,85 @@ function ensureSideWidgetVisible() {
 
 function toggleSideWidget() {
   if (!widgetWin || widgetWin.isDestroyed()) {
+    widgetHiddenByUser = false;
     createSideWidget();
     return;
   }
   if (widgetWin.isVisible()) {
+    widgetHiddenByUser = true;
     widgetWin.hide();
   } else {
+    widgetHiddenByUser = false;
+    dockWidgetIfOffscreen();
     widgetWin.showInactive();
   }
   rebuildTrayMenu();
 }
 
-function isAutoStartEnabled() {
+function getSettingsPath() {
+  return path.join(app.getPath('userData'), 'widget-settings.json');
+}
+
+function readSettings() {
   try {
-    return app.getLoginItemSettings({ args: ['--widget-only'] }).openAtLogin;
+    const raw = fs.readFileSync(getSettingsPath(), 'utf8');
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return false;
+    return {};
   }
 }
 
-function toggleAutoStart() {
-  const next = !isAutoStartEnabled();
+function writeSettings(next) {
+  try {
+    fs.writeFileSync(getSettingsPath(), JSON.stringify(next, null, 2), 'utf8');
+  } catch {
+    // Ignore write errors
+  }
+}
+
+function applyAutoStartSetting(enabled) {
+  if (!app.isPackaged) return;
   try {
     app.setLoginItemSettings({
-      openAtLogin: next,
+      openAtLogin: Boolean(enabled),
+      path: app.getPath('exe'),
       args: ['--widget-only'],
     });
   } catch {
     // Ignore on unsupported platforms
   }
+}
+
+function isAutoStartEnabled() {
+  const settings = readSettings();
+  if (typeof settings.autoStart === 'boolean') {
+    return settings.autoStart;
+  }
+  try {
+    return app.getLoginItemSettings({
+      path: app.getPath('exe'),
+      args: ['--widget-only'],
+    }).openAtLogin;
+  } catch {
+    return true;
+  }
+}
+
+function ensureDefaultAutoStart() {
+  const settings = readSettings();
+  const desired = typeof settings.autoStart === 'boolean' ? settings.autoStart : true;
+  if (typeof settings.autoStart !== 'boolean') {
+    writeSettings({ ...settings, autoStart: true });
+  }
+  applyAutoStartSetting(desired);
+}
+
+function toggleAutoStart() {
+  const settings = readSettings();
+  const next = !isAutoStartEnabled();
+  writeSettings({ ...settings, autoStart: next });
+  applyAutoStartSetting(next);
   rebuildTrayMenu();
 }
 
@@ -280,6 +359,7 @@ ipcMain.on('widget:open-main', () => {
 
 ipcMain.on('widget:hide', () => {
   if (widgetWin && !widgetWin.isDestroyed()) {
+    widgetHiddenByUser = true;
     widgetWin.hide();
     rebuildTrayMenu();
   }
@@ -564,9 +644,32 @@ ipcMain.handle('update:install', () => {
 });
 
 app.whenReady().then(() => {
+  // Automatically register widget to launch silently on every Windows startup/login
+  ensureDefaultAutoStart();
+
   // Always start the compact PC side widget (even without opening the main window)
   createSideWidget();
   createTray();
+
+  const restoreOnSystemEvent = () => {
+    if (!widgetHiddenByUser) {
+      ensureSideWidgetVisible();
+    }
+  };
+
+  try {
+    powerMonitor.on('resume', restoreOnSystemEvent);
+    powerMonitor.on('unlock-screen', restoreOnSystemEvent);
+  } catch {
+    // Ignore on platforms where unavailable
+  }
+
+  try {
+    screen.on('display-metrics-changed', dockWidgetIfOffscreen);
+    screen.on('display-added', dockWidgetIfOffscreen);
+  } catch {
+    // Ignore
+  }
 
   const widgetOnly = process.argv.includes('--widget-only');
   if (!widgetOnly) {

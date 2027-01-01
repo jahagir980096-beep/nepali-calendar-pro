@@ -31,14 +31,30 @@ public class NepaliCalendarWidgetProvider extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (intent == null || intent.getAction() == null) return;
+        if (context == null || intent == null || intent.getAction() == null) return;
         String action = intent.getAction();
         if (Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
-                || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
-            updateAllWidgets(context);
-            DateNotificationHelper.showDateNotification(context);
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_USER_PRESENT.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+                || "android.intent.action.QUICKBOOT_POWERON".equals(action)
+                || "com.htc.intent.action.QUICKBOOT_POWERON".equals(action)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                android.os.UserManager um =
+                        (android.os.UserManager) context.getSystemService(Context.USER_SERVICE);
+                if (um != null && !um.isUserUnlocked()) {
+                    return;
+                }
+            }
+            try {
+                updateAllWidgets(context);
+                DateNotificationHelper.showDateNotification(context);
+            } catch (Throwable ignored) {
+                // Ignore early boot restrictions
+            }
         }
     }
 
@@ -60,14 +76,12 @@ public class NepaliCalendarWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_nepali_calendar);
         Date now = new Date();
         NepaliDateHelper.BsDateParts bs = NepaliDateHelper.getTodayBs(now);
-        String adShort = new SimpleDateFormat("MMM d", Locale.ENGLISH).format(now);
-        String adYear = new SimpleDateFormat("yyyy", Locale.ENGLISH).format(now);
+        String adFull = new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH).format(now);
+        String hijriNp = NepaliDateHelper.getHijriNp(now);
 
-        views.setTextViewText(R.id.tv_widget_bs_year, bs.yearLabelNp());
-        views.setTextViewText(R.id.tv_widget_bs_date, bs.monthDayNp());
-        views.setTextViewText(R.id.tv_widget_bs_day, bs.weekdayNp());
-        views.setTextViewText(R.id.tv_widget_ad_date, adShort);
-        views.setTextViewText(R.id.tv_widget_ad_year, adYear);
+        views.setTextViewText(R.id.tv_widget_bs_full, bs.monthDayYearWeekdayNp());
+        views.setTextViewText(R.id.tv_widget_ad_date, adFull);
+        views.setTextViewText(R.id.tv_widget_hijri_date, hijriNp);
 
         Intent launchIntent = new Intent(context, MainActivity.class);
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

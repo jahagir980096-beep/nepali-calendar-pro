@@ -150,6 +150,7 @@ jobs:
           perms = [
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
               '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+              '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
           ]
           for perm in perms:
               if perm.strip() not in manifest:
@@ -158,6 +159,7 @@ jobs:
           receivers = """
               <receiver
                   android:name=".widget.NepaliCalendarWidgetProvider"
+                  android:directBootAware="true"
                   android:exported="true"
                   android:label="@string/widget_label">
                   <intent-filter>
@@ -165,6 +167,12 @@ jobs:
                       <action android:name="android.intent.action.DATE_CHANGED" />
                       <action android:name="android.intent.action.TIME_SET" />
                       <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="android.intent.action.USER_PRESENT" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                   </intent-filter>
                   <meta-data
                       android:name="android.appwidget.provider"
@@ -173,10 +181,19 @@ jobs:
 
               <receiver
                   android:name=".widget.WidgetBootReceiver"
+                  android:directBootAware="true"
+                  android:enabled="true"
                   android:exported="true">
                   <intent-filter>
                       <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="android.intent.action.USER_PRESENT" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                       <action android:name="android.intent.action.DATE_CHANGED" />
+                      <action android:name="android.intent.action.TIME_SET" />
+                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                   </intent-filter>
               </receiver>
           """
@@ -189,9 +206,11 @@ jobs:
           if main_activity.exists():
               java = """package com.jahangir.nepalicalendarpro;
 
+          import android.content.pm.PackageManager;
           import android.os.Build;
           import android.os.Bundle;
           import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
           import com.jahangir.nepalicalendarpro.widget.DateNotificationHelper;
           import com.jahangir.nepalicalendarpro.widget.NepaliCalendarWidgetProvider;
@@ -201,14 +220,26 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   if (Build.VERSION.SDK_INT >= 33) {
-                      ActivityCompat.requestPermissions(
-                          this,
-                          new String[]{"android.permission.POST_NOTIFICATIONS"},
-                          1001
-                      );
+                      if (ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS")
+                              != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(
+                              this,
+                              new String[]{"android.permission.POST_NOTIFICATIONS"},
+                              1001
+                          );
+                      }
                   }
                   NepaliCalendarWidgetProvider.updateAllWidgets(this);
                   DateNotificationHelper.showDateNotification(this);
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == 1001) {
+                      NepaliCalendarWidgetProvider.updateAllWidgets(this);
+                      DateNotificationHelper.showDateNotification(this);
+                  }
               }
 
               @Override

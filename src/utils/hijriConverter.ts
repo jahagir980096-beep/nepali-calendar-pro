@@ -200,7 +200,7 @@ export function getHijriSpanForBsMonth(
 const ISLAMIC_EVENTS: IslamicEvent[] = [
   { hijriMonth: 1, hijriDay: 1, titleEn: 'Islamic New Year (1 Muharram)', titleNp: 'हिजरी नयाँ वर्ष (१ मुहर्रम)' },
   { hijriMonth: 1, hijriDay: 10, titleEn: 'Ashura (10 Muharram)', titleNp: 'मुहर्रम / आशुरा' },
-  { hijriMonth: 3, hijriDay: 12, titleEn: 'Eid Milad-un-Nabi', titleNp: 'इद मिलादुन्नबी' },
+  { hijriMonth: 3, hijriDay: 12, titleEn: 'Eid Milad-un-Nabi', titleNp: 'इद मिलादुन्नबी (मुस्लिम समुदाय बिदा)', isHoliday: true },
   { hijriMonth: 7, hijriDay: 27, titleEn: 'Shab-e-Miraj', titleNp: 'शब-ए-मेराज' },
   { hijriMonth: 8, hijriDay: 15, titleEn: 'Shab-e-Barat', titleNp: 'शब-ए-बरात' },
   { hijriMonth: 9, hijriDay: 1, titleEn: 'Ramadan Begins (1st Roza)', titleNp: 'रमजान सुरु (पहिलो रोजा)', isRamadan: true },

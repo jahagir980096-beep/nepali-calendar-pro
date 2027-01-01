@@ -22,6 +22,10 @@ public final class NepaliDateHelper {
     private static final String[] WEEKDAYS_NP = {
         "आइतबार", "सोमबार", "मंगलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"
     };
+    private static final String[] HIJRI_MONTHS_NP = {
+        "मुहर्रम", "सफर", "रबीउल अव्वल", "रबीउल सानी", "जमादिउल अव्वल", "जमादिउल सानी",
+        "रजब", "शाबान", "रमजान", "शव्वाल", "जिलकादा", "जिलहिज्जा"
+    };
 
     // Exact copy of BS_MONTH_DAYS from src/data/bsData.ts (2000..2090 BS)
     private static final int[][] BS_MONTH_DAYS = {
@@ -152,6 +156,16 @@ public final class NepaliDateHelper {
             return WEEKDAYS_NP[weekdayIndex];
         }
 
+        public String monthDayYearWeekdayNp() {
+            return BS_MONTHS_NP[month - 1]
+                    + " "
+                    + toNepaliDigits(String.valueOf(day))
+                    + ", "
+                    + toNepaliDigits(String.valueOf(year))
+                    + " · "
+                    + weekdayNp();
+        }
+
         public String fullNp() {
             return yearLabelNp() + " " + monthDayNp() + " · " + weekdayNp();
         }
@@ -199,5 +213,59 @@ public final class NepaliDateHelper {
             }
         }
         return new BsDateParts(2083, 9, 15, weekday);
+    }
+
+    /**
+     * Accurate Hijri date in Nepali (uses ICU IslamicCalendar UMALQURA on Android 7+,
+     * with clean tabular Hijri fallback for older devices).
+     */
+    public static String getHijriNp(Date date) {
+        int hy = 0;
+        int hm = 0;
+        int hd = 0;
+
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            try {
+                android.icu.util.ULocale locale =
+                        new android.icu.util.ULocale("en_US@calendar=islamic-umalqura");
+                android.icu.util.Calendar hCal = android.icu.util.Calendar.getInstance(locale);
+                hCal.setTime(date);
+                hy = hCal.get(android.icu.util.Calendar.YEAR);
+                hm = hCal.get(android.icu.util.Calendar.MONTH) + 1;
+                hd = hCal.get(android.icu.util.Calendar.DAY_OF_MONTH);
+            } catch (Throwable ignored) {
+                hy = 0;
+            }
+        }
+
+        if (hy <= 0 || hm < 1 || hm > 12 || hd < 1 || hd > 30) {
+            Calendar local = Calendar.getInstance();
+            local.setTime(date);
+            int y = local.get(Calendar.YEAR);
+            int m = local.get(Calendar.MONTH) + 1;
+            int d = local.get(Calendar.DAY_OF_MONTH);
+            int a = (14 - m) / 12;
+            int y1 = y + 4800 - a;
+            int m1 = m + 12 * a - 3;
+            long jd = d + (153L * m1 + 2) / 5 + 365L * y1 + y1 / 4 - y1 / 100 + y1 / 400 - 32045;
+            long l = jd - 1948440L + 10632L;
+            long n = (l - 1) / 10631L;
+            l = l - 10631L * n + 354L;
+            long j = ((10985L - l) / 5316L) * ((50L * l) / 17719L)
+                    + (l / 5670L) * ((43L * l) / 15238L);
+            l = l - ((30L - j) / 15L) * ((17719L * j) / 50L)
+                    - (j / 16L) * ((15238L * j) / 43L) + 29L;
+            hm = (int) ((24L * l) / 709L);
+            hd = (int) (l - (709L * hm) / 24L);
+            hy = (int) (30L * n + j - 30L);
+        }
+
+        if (hm < 1) hm = 1;
+        if (hm > 12) hm = 12;
+        return toNepaliDigits(String.valueOf(hd))
+                + " "
+                + HIJRI_MONTHS_NP[hm - 1]
+                + " "
+                + toNepaliDigits(String.valueOf(hy));
     }
 }
