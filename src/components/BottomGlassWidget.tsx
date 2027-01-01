@@ -106,7 +106,7 @@ export function BottomGlassWidget({
             aria-label={nepaliMode ? 'जहाँगीरको फोटो हेर्नुहोस्' : 'View Jahagir photo'}
           >
             <img src={avatarUrl} alt="Jahagir" className="widget-avatar" />
-            <span className="widget-copy" style={{ textAlign: 'left' }}>
+            <span className="widget-copy widget-profile-copy">
               <span className="widget-avatar-name">{nepaliMode ? 'जहाँगीर' : 'Jahagir'}</span>
               <span className="widget-avatar-hint">{nepaliMode ? 'फोटो' : 'Photo'}</span>
             </span>

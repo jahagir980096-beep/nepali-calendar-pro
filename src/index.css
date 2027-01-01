@@ -103,26 +103,33 @@ body {
   object-fit: contain;
 }
 
+.brand-text {
+  min-width: 0;
+}
+
 .brand-text h1 {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   color: var(--crimson-900);
-  line-height: 1.2;
+  line-height: 1.35;
+  font-family: var(--font-np);
 }
 
 .brand-subtitle {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   font-size: 0.74rem;
   color: var(--text-secondary);
   font-family: var(--font-np);
+  line-height: 1.35;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .pill-toggle {
@@ -531,8 +538,8 @@ body {
 }
 
 .day-holiday-label {
-  font-size: 0.6rem;
-  line-height: 1.15;
+  font-size: 0.58rem;
+  line-height: 1.3;
   max-width: 100%;
   width: 100%;
   text-align: center;
@@ -541,7 +548,7 @@ body {
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-word;
-  padding: 0 2px;
+  padding: 1px 2px;
   color: var(--crimson-700);
   font-weight: 700;
   font-family: var(--font-np);
@@ -573,11 +580,15 @@ body {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--crimson-900);
+  font-family: var(--font-np);
+  line-height: 1.38;
 }
 
 .selected-day-secondary {
   font-size: 0.78rem;
   color: var(--text-secondary);
+  font-family: var(--font-np);
+  line-height: 1.38;
 }
 
 .selected-chips {
@@ -591,12 +602,14 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: var(--crimson-100);
   color: var(--crimson-700);
-  font-size: 0.71rem;
+  font-size: 0.72rem;
   font-weight: 600;
+  font-family: var(--font-np);
+  line-height: 1.3;
 }
 
 .event-chip.islamic,
@@ -677,13 +690,15 @@ body {
 
 .field-input {
   width: 100%;
+  min-width: 0;
   border: 1px solid var(--glass-border-red);
   background: var(--glass-white-strong);
   color: var(--text-primary);
-  font-family: var(--font-sans);
+  font-family: var(--font-np);
   font-size: 0.84rem;
   font-weight: 600;
-  padding: 8px 10px;
+  line-height: 1.38;
+  padding: 7px 8px;
   border-radius: var(--radius-sm);
   outline: none;
 }
@@ -707,6 +722,7 @@ body {
 .converter-result-copy {
   min-width: 0;
   flex: 1;
+  overflow-wrap: break-word;
 }
 
 .result-label {
@@ -716,18 +732,23 @@ body {
   letter-spacing: 0.05em;
   color: var(--crimson-600);
   margin-bottom: 3px;
+  line-height: 1.35;
+  font-family: var(--font-np);
 }
 
 .result-value {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: var(--crimson-900);
+  line-height: 1.35;
+  font-family: var(--font-np);
 }
 
 .result-sub {
   font-size: 0.76rem;
   color: var(--text-secondary);
   margin-top: 2px;
+  line-height: 1.38;
   font-family: var(--font-np);
 }
 
@@ -924,18 +945,21 @@ body {
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: var(--font-np);
+  line-height: 1.38;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
 }
 
 .festival-sub {
   font-size: 0.7rem;
   color: var(--text-secondary);
   font-family: var(--font-np);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.38;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
 }
 
 .empty-note {
@@ -978,7 +1002,7 @@ body {
     0 8px 24px rgba(165, 22, 36, 0.14),
     0 0 0 1px rgba(200, 30, 45, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .widget-col {
@@ -986,8 +1010,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 4px 10px;
+  gap: 7px;
+  padding: 3px 6px;
   position: relative;
 }
 
@@ -1026,48 +1050,50 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  line-height: 1.18;
+  line-height: 1.38;
+  font-family: var(--font-np);
+}
+
+.widget-profile-copy {
+  text-align: left;
 }
 
 .widget-kicker {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.03em;
   color: var(--crimson-600);
+  line-height: 1.35;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .widget-value {
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--crimson-900);
+  line-height: 1.35;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
 
 .widget-sub-hijri {
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 700;
   color: #0f6e56;
+  line-height: 1.35;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-family: var(--font-np);
 }
 
 .widget-clock-value {
   display: inline-flex;
   align-items: baseline;
+  justify-content: center;
   gap: 3px;
 }
 
 .widget-period {
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 700;
   color: var(--crimson-600);
 }
@@ -1102,13 +1128,13 @@ body {
   appearance: none;
   border: none;
   background: transparent;
-  padding: 0;
+  padding: 2px 4px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   cursor: pointer;
   color: inherit;
-  font-family: inherit;
+  font-family: var(--font-np);
   min-width: 0;
   max-width: 100%;
 }
@@ -1125,20 +1151,20 @@ body {
 }
 
 .widget-avatar-name {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--crimson-900);
+  line-height: 1.38;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: var(--font-np);
 }
 
 .widget-avatar-hint {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   color: var(--text-secondary);
+  line-height: 1.35;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: var(--font-np);
 }
 
 .sr-only {
@@ -1494,7 +1520,8 @@ body {
   .day-cell {
     min-height: 0;
     height: 100%;
-    padding: 5px 5px 4px;
+    padding: 3px 4px;
+    gap: 1px;
     border-radius: 11px;
   }
 
@@ -1504,17 +1531,19 @@ body {
   }
 
   .day-bs {
-    font-size: 1rem;
+    font-size: 0.96rem;
+    line-height: 1.2;
   }
 
   .day-holiday-label {
-    font-size: 0.6rem;
-    line-height: 1.15;
+    font-size: 0.56rem;
+    line-height: 1.28;
+    padding: 1px 1px;
   }
 
   .selected-day-bar {
-    margin-top: 8px;
-    padding: 7px 12px;
+    margin-top: 6px;
+    padding: 6px 11px;
     flex-shrink: 0;
   }
 
@@ -1534,6 +1563,10 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    overflow: visible;
+  }
+
+  .side-stack > .glass-card:first-child {
     overflow: hidden;
   }
 
@@ -1544,6 +1577,7 @@ body {
 
   .side-stack .card-title {
     font-size: 0.86rem;
+    line-height: 1.35;
   }
 
   .festival-list {
@@ -1557,20 +1591,24 @@ body {
   .festival-item {
     padding: 5px 8px;
     gap: 8px;
+    align-items: flex-start;
   }
 
   .festival-date-badge {
     min-width: 32px;
     height: 28px;
     font-size: 0.74rem;
+    margin-top: 1px;
   }
 
   .festival-title {
     font-size: 0.76rem;
+    line-height: 1.35;
   }
 
   .festival-sub {
     font-size: 0.65rem;
+    line-height: 1.35;
   }
 
   .ramadan-countdown {
@@ -1578,20 +1616,23 @@ body {
     margin-bottom: 5px;
     flex-shrink: 0;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 2px 8px;
     text-align: left;
   }
 
   .ramadan-count-big {
-    font-size: 0.86rem;
+    font-size: 0.84rem;
+    line-height: 1.35;
   }
 
   .ramadan-count-sub {
     font-size: 0.64rem;
     margin-top: 0;
-    text-align: right;
+    line-height: 1.35;
+    text-align: left;
   }
 
   .ramadan-list {
@@ -1601,8 +1642,8 @@ body {
   }
 
   .ramadan-item {
-    padding: 4px 7px;
-    gap: 4px;
+    padding: 5px 7px;
+    gap: 3px;
     flex-direction: column;
     align-items: flex-start;
   }
@@ -1610,30 +1651,36 @@ body {
   .ramadan-item:last-child:nth-child(odd) {
     grid-column: 1 / -1;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }
 
   .ramadan-item-label {
-    font-size: 0.66rem;
-    line-height: 1.15;
+    font-size: 0.67rem;
+    line-height: 1.35;
+    overflow-wrap: break-word;
   }
 
   .ramadan-item-dates {
     font-size: 0.62rem;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 2px 6px;
     text-align: left;
+    white-space: normal;
+    line-height: 1.35;
   }
 
   .ramadan-item-dates span {
-    font-size: 0.6rem;
+    font-size: 0.61rem;
   }
 
   .ramadan-note {
     margin-top: 3px;
-    font-size: 0.59rem;
+    font-size: 0.6rem;
+    line-height: 1.35;
   }
 
   .mode-tabs {
@@ -1644,6 +1691,8 @@ body {
   .mode-tab {
     padding: 4px 8px;
     font-size: 0.7rem;
+    line-height: 1.35;
+    font-family: var(--font-np);
   }
 
   .converter-fields {
@@ -1653,11 +1702,13 @@ body {
 
   .field-label {
     font-size: 0.62rem;
+    line-height: 1.3;
   }
 
   .field-input {
-    padding: 4px 7px;
-    font-size: 0.76rem;
+    padding: 4px 6px;
+    font-size: 0.75rem;
+    line-height: 1.35;
   }
 
   .converter-result {
@@ -1817,7 +1868,12 @@ body {
 
   .widget-avatar-btn {
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
+    padding: 0;
+  }
+
+  .widget-profile-copy {
+    text-align: center;
   }
 
   .widget-avatar {
@@ -1827,7 +1883,8 @@ body {
   }
 
   .widget-avatar-name {
-    font-size: 0.6rem;
+    font-size: 0.64rem;
+    line-height: 1.35;
   }
 
   .widget-avatar-hint {

@@ -18,6 +18,10 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<NcpUpdateProgress>({
+    status: 'idle',
+    percent: 0,
+  });
 
   const todayAd = getTodayAd(now);
   const todayBs = getTodayBs(now);
@@ -97,6 +101,33 @@ export default function App() {
       active = false;
     };
   }, [isElectron, isCapacitorNative]);
+
+  useEffect(() => {
+    if (!window.ncpUpdater) return;
+    return window.ncpUpdater.onProgress((payload) => {
+      setUpdateProgress(payload);
+    });
+  }, []);
+
+  const handleStartInAppUpdate = async () => {
+    if (!updateInfo) return;
+    const exeUrl = updateInfo.windowsExeUrl;
+    if (!window.ncpUpdater || !exeUrl) {
+      setUpdateProgress({
+        status: 'error',
+        percent: 0,
+        error: nepaliMode ? 'नयाँ सेटअप फाइल फेला परेन।' : 'Setup file not found.',
+      });
+      return;
+    }
+    setUpdateProgress({ status: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: 0 });
+    await window.ncpUpdater.startDownload(exeUrl);
+  };
+
+  const formatMb = (bytes?: number) => {
+    if (!bytes || bytes <= 0) return '0';
+    return (bytes / (1024 * 1024)).toFixed(1);
+  };
 
   const handleChangeMonth = (year: number, month: number) => {
     setViewYear(year);
@@ -189,46 +220,145 @@ export default function App() {
             style={{
               padding: '10px 14px',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              flexWrap: 'wrap',
+              flexDirection: 'column',
+              gap: 8,
               borderRadius: 14,
-              background: 'rgba(255, 240, 242, 0.9)',
-              borderColor: 'rgba(200, 30, 45, 0.32)',
+              background: 'rgba(255, 240, 242, 0.94)',
+              borderColor: 'rgba(200, 30, 45, 0.34)',
             }}
           >
-            <div style={{ fontSize: '0.82rem', color: '#5b0d15', fontWeight: 600 }}>
-              {nepaliMode
-                ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion}`
-                : `New update available: v${updateInfo.latestVersion}`}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ fontSize: '0.82rem', color: '#5b0d15', fontWeight: 700 }}>
+                {updateProgress.status === 'downloading'
+                  ? nepaliMode
+                    ? `अपडेट डाउनलोड हुँदैछ... ${updateProgress.percent}%`
+                    : `Downloading update... ${updateProgress.percent}%`
+                  : updateProgress.status === 'installing' || updateProgress.status === 'ready'
+                    ? nepaliMode
+                      ? 'डाउनलोड पूरा भयो! इन्स्टल हुँदैछ...'
+                      : 'Download complete! Installing...'
+                    : updateProgress.status === 'error'
+                      ? nepaliMode
+                        ? `डाउनलोड असफल भयो: ${updateProgress.error || 'फेरि प्रयास गर्नुहोस्'}`
+                        : `Download failed: ${updateProgress.error || 'Please try again'}`
+                      : nepaliMode
+                        ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion}`
+                        : `New update available: v${updateInfo.latestVersion}`}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {window.ncpUpdater && isElectron ? (
+                  updateProgress.status === 'downloading' ? (
+                    <button
+                      id="cancel-inapp-update-btn"
+                      type="button"
+                      className="pill-toggle"
+                      onClick={() => window.ncpUpdater?.cancelDownload()}
+                    >
+                      {nepaliMode ? 'रद्द गर्नुहोस्' : 'Cancel'}
+                    </button>
+                  ) : updateProgress.status === 'ready' ? (
+                    <button
+                      id="install-inapp-update-btn"
+                      type="button"
+                      className="pill-toggle active"
+                      onClick={() => window.ncpUpdater?.installAndRestart()}
+                    >
+                      {nepaliMode ? 'इन्स्टल गर्नुहोस्' : 'Install & Restart'}
+                    </button>
+                  ) : updateProgress.status === 'installing' ? null : (
+                    <button
+                      id="start-inapp-update-btn"
+                      type="button"
+                      className="pill-toggle active"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}
+                      onClick={handleStartInAppUpdate}
+                    >
+                      <Download size={13} />
+                      <span>
+                        {updateProgress.status === 'error'
+                          ? nepaliMode
+                            ? 'फेरि डाउनलोड'
+                            : 'Retry'
+                          : nepaliMode
+                            ? 'एपमै अपडेट गर्नुहोस्'
+                            : 'Update Now'}
+                      </span>
+                    </button>
+                  )
+                ) : (
+                  <a
+                    href={preferredDownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pill-toggle active"
+                    style={{
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <Download size={13} />
+                    <span>{nepaliMode ? 'अपडेट डाउनलोड' : 'Download'}</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 28, height: 28 }}
+                  aria-label="Dismiss update banner"
+                  onClick={() => {
+                    if (updateProgress.status === 'downloading') {
+                      window.ncpUpdater?.cancelDownload();
+                    }
+                    setUpdateInfo(null);
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <a
-                href={preferredDownloadUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="pill-toggle active"
-                style={{
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                <Download size={13} />
-                <span>{nepaliMode ? 'अपडेट डाउनलोड' : 'Download'}</span>
-              </a>
-              <button
-                type="button"
-                className="icon-btn"
-                style={{ width: 28, height: 28 }}
-                aria-label="Dismiss update banner"
-                onClick={() => setUpdateInfo(null)}
-              >
-                <X size={14} />
-              </button>
-            </div>
+
+            {updateProgress.status === 'downloading' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div
+                  style={{
+                    width: '100%',
+                    height: 8,
+                    borderRadius: 999,
+                    background: 'rgba(200, 30, 45, 0.14)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${Math.max(2, updateProgress.percent)}%`,
+                      height: '100%',
+                      borderRadius: 999,
+                      background: 'linear-gradient(90deg, #dc2c3c, #a51624)',
+                      transition: 'width 0.15s ease',
+                    }}
+                  />
+                </div>
+                {updateProgress.totalBytes ? (
+                  <div style={{ fontSize: '0.7rem', color: '#7d4a50', textAlign: 'right' }}>
+                    {formatMb(updateProgress.downloadedBytes)} MB / {formatMb(updateProgress.totalBytes)} MB
+                  </div>
+                ) : null}
+              </div>
+            )}
           </div>
         </div>
       )}

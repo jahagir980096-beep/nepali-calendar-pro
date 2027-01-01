@@ -1,11 +1,18 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const https = require('https');
+const { spawn } = require('child_process');
 
 let mainWin = null;
 let widgetWin = null;
 let tray = null;
 let isQuitting = false;
 let widgetAlwaysOnTop = false;
+let activeUpdateRequest = null;
+let activeUpdateFile = null;
+let downloadedUpdatePath = null;
+let updateCancelled = false;
 
 // Single-instance lock so launching again focuses existing window/widget
 const gotLock = app.requestSingleInstanceLock();
@@ -51,6 +58,7 @@ function createMainWindow() {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, 'main-preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -99,8 +107,8 @@ function createSideWidget() {
   }
 
   const { workArea } = screen.getPrimaryDisplay();
-  const width = Math.min(370, Math.max(300, workArea.width - 24));
-  const height = 68;
+  const width = Math.min(400, Math.max(320, workArea.width - 24));
+  const height = 76;
   const margin = 16;
 
   // Dock neatly at the bottom-right side of the desktop
@@ -317,6 +325,242 @@ ipcMain.on('widget:drag-move', () => {
 
 ipcMain.on('widget:drag-end', () => {
   widgetDragState = null;
+});
+
+function isAllowedUpdateUrl(urlStr) {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === 'github.com' ||
+      host.endsWith('.github.com') ||
+      host === 'githubusercontent.com' ||
+      host.endsWith('.githubusercontent.com')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function sendUpdateProgress(payload) {
+  if (mainWin && !mainWin.isDestroyed()) {
+    mainWin.webContents.send('update:progress', payload);
+  }
+}
+
+function cleanupPartialUpdateFile(filePath) {
+  if (!filePath) return;
+  try {
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+function launchDownloadedInstaller(filePath) {
+  try {
+    const child = spawn(filePath, [], {
+      detached: true,
+      stdio: 'ignore',
+    });
+    child.on('error', (err) => {
+      sendUpdateProgress({
+        status: 'error',
+        percent: 100,
+        error: err && err.message ? err.message : 'Failed to launch installer',
+      });
+    });
+    child.unref();
+    sendUpdateProgress({ status: 'installing', percent: 100 });
+    isQuitting = true;
+    setTimeout(() => {
+      app.quit();
+    }, 450);
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err && err.message ? err.message : 'Failed to launch installer',
+    };
+  }
+}
+
+function downloadUpdateFile(urlStr, destPath, redirectsLeft = 8) {
+  return new Promise((resolve, reject) => {
+    if (updateCancelled) {
+      reject(new Error('CANCELLED'));
+      return;
+    }
+    if (!isAllowedUpdateUrl(urlStr)) {
+      reject(new Error('Disallowed update URL'));
+      return;
+    }
+    if (redirectsLeft < 0) {
+      reject(new Error('Too many redirects'));
+      return;
+    }
+
+    const req = https.get(
+      urlStr,
+      {
+        headers: {
+          'User-Agent': 'NEPALI-CALENDAR-PRO-Updater',
+          Accept: 'application/octet-stream, */*',
+        },
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        if ([301, 302, 303, 307, 308].includes(status) && res.headers.location) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, urlStr).toString();
+          downloadUpdateFile(nextUrl, destPath, redirectsLeft - 1)
+            .then(resolve)
+            .catch(reject);
+          return;
+        }
+
+        if (status < 200 || status >= 300) {
+          res.resume();
+          reject(new Error(`Download failed (HTTP ${status})`));
+          return;
+        }
+
+        const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
+        let downloadedBytes = 0;
+        let lastEmitAt = 0;
+
+        cleanupPartialUpdateFile(destPath);
+        const fileStream = fs.createWriteStream(destPath);
+        activeUpdateFile = fileStream;
+
+        res.on('data', (chunk) => {
+          downloadedBytes += chunk.length;
+          const now = Date.now();
+          if (now - lastEmitAt > 120 || (totalBytes > 0 && downloadedBytes >= totalBytes)) {
+            lastEmitAt = now;
+            const percent =
+              totalBytes > 0
+                ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100))
+                : 0;
+            sendUpdateProgress({
+              status: 'downloading',
+              percent,
+              downloadedBytes,
+              totalBytes,
+            });
+          }
+        });
+
+        res.pipe(fileStream);
+
+        fileStream.on('finish', () => {
+          activeUpdateFile = null;
+          fileStream.close(() => {
+            if (updateCancelled) {
+              cleanupPartialUpdateFile(destPath);
+              reject(new Error('CANCELLED'));
+              return;
+            }
+            try {
+              const stat = fs.statSync(destPath);
+              if (stat.size < 1024 * 1024) {
+                cleanupPartialUpdateFile(destPath);
+                reject(new Error('Downloaded file is incomplete'));
+                return;
+              }
+            } catch (statErr) {
+              reject(statErr);
+              return;
+            }
+            resolve(destPath);
+          });
+        });
+
+        fileStream.on('error', (err) => {
+          activeUpdateFile = null;
+          cleanupPartialUpdateFile(destPath);
+          reject(err);
+        });
+
+        res.on('error', (err) => {
+          fileStream.destroy();
+          activeUpdateFile = null;
+          cleanupPartialUpdateFile(destPath);
+          reject(err);
+        });
+      }
+    );
+
+    activeUpdateRequest = req;
+    req.setTimeout(30000, () => {
+      req.destroy(new Error('Download timed out'));
+    });
+    req.on('error', (err) => {
+      activeUpdateRequest = null;
+      reject(err);
+    });
+  });
+}
+
+ipcMain.handle('update:start-download', async (_event, url) => {
+  if (typeof url !== 'string' || !isAllowedUpdateUrl(url)) {
+    return { ok: false, error: 'Invalid update URL' };
+  }
+  if (activeUpdateRequest) {
+    return { ok: false, error: 'Download already in progress' };
+  }
+
+  updateCancelled = false;
+  downloadedUpdatePath = null;
+  const destPath = path.join(app.getPath('temp'), 'NEPALI-CALENDAR-PRO-Update-Setup.exe');
+  sendUpdateProgress({ status: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: 0 });
+
+  try {
+    await downloadUpdateFile(url, destPath);
+    activeUpdateRequest = null;
+    downloadedUpdatePath = destPath;
+    sendUpdateProgress({ status: 'ready', percent: 100 });
+    return launchDownloadedInstaller(destPath);
+  } catch (err) {
+    activeUpdateRequest = null;
+    cleanupPartialUpdateFile(destPath);
+    if (err && err.message === 'CANCELLED') {
+      sendUpdateProgress({ status: 'idle', percent: 0 });
+      return { ok: false, cancelled: true };
+    }
+    const msg = err && err.message ? err.message : 'Download failed';
+    sendUpdateProgress({ status: 'error', percent: 0, error: msg });
+    return { ok: false, error: msg };
+  }
+});
+
+ipcMain.on('update:cancel', () => {
+  updateCancelled = true;
+  if (activeUpdateRequest) {
+    try {
+      activeUpdateRequest.destroy();
+    } catch {
+      // Ignore
+    }
+    activeUpdateRequest = null;
+  }
+  if (activeUpdateFile) {
+    try {
+      activeUpdateFile.destroy();
+    } catch {
+      // Ignore
+    }
+    activeUpdateFile = null;
+  }
+});
+
+ipcMain.handle('update:install', () => {
+  const expectedPath = path.join(app.getPath('temp'), 'NEPALI-CALENDAR-PRO-Update-Setup.exe');
+  if (!downloadedUpdatePath || downloadedUpdatePath !== expectedPath || !fs.existsSync(expectedPath)) {
+    return { ok: false, error: 'Update file not found' };
+  }
+  return launchDownloadedInstaller(expectedPath);
 });
 
 app.whenReady().then(() => {
