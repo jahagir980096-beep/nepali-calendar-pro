@@ -103,14 +103,47 @@ export default function App() {
   }, [isElectron, isCapacitorNative]);
 
   useEffect(() => {
-    if (!window.ncpUpdater) return;
-    return window.ncpUpdater.onProgress((payload) => {
+    const cleanups: Array<() => void> = [];
+    if (window.ncpUpdater) {
+      cleanups.push(
+        window.ncpUpdater.onProgress((payload) => {
+          setUpdateProgress(payload);
+        })
+      );
+    }
+    const prevAndroidCb = window.__ncpAndroidUpdateProgress;
+    window.__ncpAndroidUpdateProgress = (payload) => {
       setUpdateProgress(payload);
+    };
+    cleanups.push(() => {
+      window.__ncpAndroidUpdateProgress = prevAndroidCb;
     });
+    return () => {
+      cleanups.forEach((fn) => fn());
+    };
   }, []);
+
+  const hasAndroidUpdater = Boolean(isCapacitorNative && window.ncpAndroidUpdater);
+  const hasElectronUpdater = Boolean(isElectron && window.ncpUpdater);
+  const hasInAppUpdater = hasAndroidUpdater || hasElectronUpdater;
 
   const handleStartInAppUpdate = async () => {
     if (!updateInfo) return;
+    if (hasAndroidUpdater && window.ncpAndroidUpdater) {
+      const apkUrl = updateInfo.androidApkUrl;
+      if (!apkUrl) {
+        setUpdateProgress({
+          status: 'error',
+          percent: 0,
+          error: nepaliMode ? 'नयाँ APK फाइल फेला परेन।' : 'APK file not found.',
+        });
+        return;
+      }
+      setUpdateProgress({ status: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: 0 });
+      window.ncpAndroidUpdater.startDownload(apkUrl);
+      return;
+    }
+
     const exeUrl = updateInfo.windowsExeUrl;
     if (!window.ncpUpdater || !exeUrl) {
       setUpdateProgress({
@@ -122,6 +155,22 @@ export default function App() {
     }
     setUpdateProgress({ status: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: 0 });
     await window.ncpUpdater.startDownload(exeUrl);
+  };
+
+  const handleCancelInAppUpdate = () => {
+    if (hasAndroidUpdater && window.ncpAndroidUpdater) {
+      window.ncpAndroidUpdater.cancelDownload();
+    } else if (window.ncpUpdater) {
+      window.ncpUpdater.cancelDownload();
+    }
+  };
+
+  const handleInstallInAppUpdate = () => {
+    if (hasAndroidUpdater && window.ncpAndroidUpdater) {
+      window.ncpAndroidUpdater.installPending();
+    } else if (window.ncpUpdater) {
+      window.ncpUpdater.installAndRestart();
+    }
   };
 
   const formatMb = (bytes?: number) => {
@@ -241,26 +290,30 @@ export default function App() {
                   ? nepaliMode
                     ? `अपडेट डाउनलोड हुँदैछ... ${updateProgress.percent}%`
                     : `Downloading update... ${updateProgress.percent}%`
-                  : updateProgress.status === 'installing' || updateProgress.status === 'ready'
+                  : updateProgress.status === 'ready' && updateProgress.error === 'PERMISSION_NEEDED'
                     ? nepaliMode
-                      ? 'डाउनलोड पूरा भयो! इन्स्टल हुँदैछ...'
-                      : 'Download complete! Installing...'
-                    : updateProgress.status === 'error'
+                      ? 'कृपया "यो स्रोतबाट इन्स्टल अनुमति" खोलेर इन्स्टल गर्नुहोस्।'
+                      : 'Please enable "Allow from this source", then tap Install.'
+                    : updateProgress.status === 'installing' || updateProgress.status === 'ready'
                       ? nepaliMode
-                        ? `डाउनलोड असफल भयो: ${updateProgress.error || 'फेरि प्रयास गर्नुहोस्'}`
-                        : `Download failed: ${updateProgress.error || 'Please try again'}`
-                      : nepaliMode
-                        ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion}`
-                        : `New update available: v${updateInfo.latestVersion}`}
+                        ? 'डाउनलोड पूरा भयो! इन्स्टल हुँदैछ...'
+                        : 'Download complete! Installing...'
+                      : updateProgress.status === 'error'
+                        ? nepaliMode
+                          ? `डाउनलोड असफल भयो: ${updateProgress.error || 'फेरि प्रयास गर्नुहोस्'}`
+                          : `Download failed: ${updateProgress.error || 'Please try again'}`
+                        : nepaliMode
+                          ? `नयाँ अपडेट उपलब्ध छ: v${updateInfo.latestVersion}`
+                          : `New update available: v${updateInfo.latestVersion}`}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {window.ncpUpdater && isElectron ? (
+                {hasInAppUpdater ? (
                   updateProgress.status === 'downloading' ? (
                     <button
                       id="cancel-inapp-update-btn"
                       type="button"
                       className="pill-toggle"
-                      onClick={() => window.ncpUpdater?.cancelDownload()}
+                      onClick={handleCancelInAppUpdate}
                     >
                       {nepaliMode ? 'रद्द गर्नुहोस्' : 'Cancel'}
                     </button>
@@ -269,7 +322,7 @@ export default function App() {
                       id="install-inapp-update-btn"
                       type="button"
                       className="pill-toggle active"
-                      onClick={() => window.ncpUpdater?.installAndRestart()}
+                      onClick={handleInstallInAppUpdate}
                     >
                       {nepaliMode ? 'इन्स्टल गर्नुहोस्' : 'Install & Restart'}
                     </button>
@@ -321,7 +374,7 @@ export default function App() {
                   aria-label="Dismiss update banner"
                   onClick={() => {
                     if (updateProgress.status === 'downloading') {
-                      window.ncpUpdater?.cancelDownload();
+                      handleCancelInAppUpdate();
                     }
                     setUpdateInfo(null);
                   }}
@@ -414,7 +467,10 @@ export default function App() {
         avatarUrl={PROFILE_PHOTO_URL}
         nepaliMode={nepaliMode}
         onClose={() => setAboutOpen(false)}
-        onUpdateFound={(info) => setUpdateInfo(info)}
+        onUpdateFound={(info) => {
+          setUpdateInfo(info);
+          setAboutOpen(false);
+        }}
         onOpenPhoto={() => {
           setAboutOpen(false);
           setPhotoOpen(true);

@@ -151,12 +151,23 @@ jobs:
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
               '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
               '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
           ]
           for perm in perms:
               if perm.strip() not in manifest:
                   manifest = manifest.replace("</manifest>", perm + "\n</manifest>")
 
           receivers = """
+              <provider
+                  android:name="androidx.core.content.FileProvider"
+                  android:authorities="${applicationId}.updateprovider"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+                  <meta-data
+                      android:name="android.support.FILE_PROVIDER_PATHS"
+                      android:resource="@xml/ncp_update_paths" />
+              </provider>
+
               <receiver
                   android:name=".widget.NepaliCalendarWidgetProvider"
                   android:directBootAware="true"
@@ -199,8 +210,29 @@ jobs:
           """
           if "NepaliCalendarWidgetProvider" not in manifest:
               manifest = manifest.replace("</application>", receivers + "\n    </application>")
+          elif ".updateprovider" not in manifest:
+              provider_xml = """
+              <provider
+                  android:name="androidx.core.content.FileProvider"
+                  android:authorities="${applicationId}.updateprovider"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+                  <meta-data
+                      android:name="android.support.FILE_PROVIDER_PATHS"
+                      android:resource="@xml/ncp_update_paths" />
+              </provider>
+          """
+              manifest = manifest.replace("</application>", provider_xml + "\n    </application>")
 
           manifest_path.write_text(manifest, encoding="utf-8")
+
+          strings_path = Path("android/app/src/main/res/values/strings.xml")
+          if strings_path.exists():
+              s_txt = strings_path.read_text(encoding="utf-8")
+              s_txt = re.sub(r'<string name="app_name">[^<]*</string>', '<string name="app_name">NEPALI CALENDAR PRO</string>', s_txt)
+              s_txt = re.sub(r'<string name="title_activity_main">[^<]*</string>', '<string name="title_activity_main">NEPALI CALENDAR PRO</string>', s_txt)
+              strings_path.write_text(s_txt, encoding="utf-8")
+              print("Updated strings.xml app_name -> NEPALI CALENDAR PRO")
 
           main_activity = Path("android/app/src/main/java/com/jahangir/nepalicalendarpro/MainActivity.java")
           if main_activity.exists():
@@ -209,16 +241,31 @@ jobs:
           import android.content.pm.PackageManager;
           import android.os.Build;
           import android.os.Bundle;
+          import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
+          import com.jahangir.nepalicalendarpro.widget.AppUpdaterBridge;
           import com.jahangir.nepalicalendarpro.widget.DateNotificationHelper;
           import com.jahangir.nepalicalendarpro.widget.NepaliCalendarWidgetProvider;
 
           public class MainActivity extends BridgeActivity {
+              private AppUpdaterBridge updaterBridge;
+
+              private void attachUpdaterBridge() {
+                  if (updaterBridge == null && getBridge() != null) {
+                      WebView webView = getBridge().getWebView();
+                      if (webView != null) {
+                          updaterBridge = new AppUpdaterBridge(this, webView);
+                          webView.addJavascriptInterface(updaterBridge, "ncpAndroidUpdater");
+                      }
+                  }
+              }
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  attachUpdaterBridge();
                   if (Build.VERSION.SDK_INT >= 33) {
                       if (ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS")
                               != PackageManager.PERMISSION_GRANTED) {
@@ -245,26 +292,38 @@ jobs:
               @Override
               public void onResume() {
                   super.onResume();
+                  attachUpdaterBridge();
+                  if (updaterBridge != null) {
+                      updaterBridge.onHostResume();
+                  }
                   NepaliCalendarWidgetProvider.updateAllWidgets(this);
                   DateNotificationHelper.showDateNotification(this);
               }
           }
           """
               main_activity.write_text(java, encoding="utf-8")
-          print("Patched AndroidManifest.xml and MainActivity.java successfully.")
+          print("Patched AndroidManifest.xml, strings.xml, and MainActivity.java successfully.")
           PY
 
-      - name: Build Android Debug APK
+      - name: Build Android APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Rename Android APK with App Name & Version
+        run: |
+          mkdir -p android-release
+          SRC_APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)
+          DEST_APK="android-release/NEPALI-CALENDAR-PRO-v${{ needs.prepare-version.outputs.version }}.apk"
+          cp "$SRC_APK" "$DEST_APK"
+          ls -lh "$DEST_APK"
+
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: nepali-calendar-pro-android-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: android-release/NEPALI-CALENDAR-PRO-v*.apk
 
   publish-release:
     needs: [prepare-version, build-windows, build-android]

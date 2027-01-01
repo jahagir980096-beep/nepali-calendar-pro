@@ -17,6 +17,14 @@ interface NcpUpdaterBridge {
   onProgress: (callback: (payload: NcpUpdateProgress) => void) => () => void;
 }
 
+interface NcpAndroidUpdaterBridge {
+  startDownload: (url: string) => void;
+  cancelDownload: () => void;
+  installPending: () => void;
+}
+
 interface Window {
   ncpUpdater?: NcpUpdaterBridge;
+  ncpAndroidUpdater?: NcpAndroidUpdaterBridge;
+  __ncpAndroidUpdateProgress?: (payload: NcpUpdateProgress) => void;
 }

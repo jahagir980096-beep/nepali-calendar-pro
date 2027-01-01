@@ -455,8 +455,15 @@ function launchDownloadedInstaller(filePath) {
     sendUpdateProgress({ status: 'installing', percent: 100 });
     isQuitting = true;
     setTimeout(() => {
+      try {
+        if (widgetWin && !widgetWin.isDestroyed()) {
+          widgetWin.destroy();
+        }
+      } catch {
+        // Ignore cleanup errors
+      }
       app.quit();
-    }, 450);
+    }, 300);
     return { ok: true };
   } catch (err) {
     return {
